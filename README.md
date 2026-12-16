@@ -65,4 +65,6 @@ Delete the `statusLine` entry in `~/.claude/settings.json`, then `~/.claude/stat
 
 `bash test/cases.sh statusline.sh pets` checks the status line with odd input, `bash test/install.sh` the installer. Both run on Windows, Linux and macOS for every change. The plugin: `claude plugin test plugins/pet-bar`.
 
+Do you like it? [Buy me a coffee](https://buymeacoffee.com/tusharm2003).
+
 [MIT licence](LICENSE). Not affiliated with Anthropic.

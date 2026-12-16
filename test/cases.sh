@@ -24,6 +24,8 @@ C1=$(printf '\302\233'); git -C "$G" symbolic-ref HEAD "refs/heads/a${C1}b"; g=$
 printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"ls","description":"List%sit"}}]}}\n' "$C1" > "$T/c1.jsonl"; l=$T/c1.jsonl; command -v cygpath > /dev/null && l=$(cygpath -m "$l")
 x=${new/\/tmp/$g}; x=${x/\/none.jsonl/$l}; run 'hostile repository' "${x/\"total_input_tokens\":0/\"total_input_tokens\":9000}" 200 'a b'
 [ ! -e "$T/ran" ] || { ((bad++)); echo 'BAD a git setting of the repository started a program'; }
+git -C "$G" config --unset core.fsmonitor; echo '* filter=x' > "$G/.gitattributes"; echo a > "$G/f"; git -C "$G" add f .gitattributes 2> /dev/null; git -C "$G" config filter.x.clean "$T/hook"; sleep 1; touch "$G/f"
+rm -rf "$T/st/statusline-git"; cp "$T/o" "$T/o1"; run 'repository with a filter' "$x" 200 'a b'; [ ! -e "$T/ran" ] || { ((bad++)); echo 'BAD a filter of the repository started a program'; }; cp "$T/o1" "$T/o"
 LC_ALL=C grep -q "$C1" "$T/o" && { ((bad++)); echo 'BAD a raw control character from git or the chat'; }; perl -pe 's/\x1b\[[0-9;]*m//g' "$T/o" | grep -q 'List it' || { ((bad++)); echo 'BAD the description is missing'; }
 # what it saves is for this user only, and nothing is written again while nothing changed
 mkdir -p "$T/q/statusline-in"; own() { printf '%s' "$lim" | COLUMNS=112 WT_SESSION=x STATUSLINE_STATE=$T/q STATUSLINE_PETS=${2:-$T/none} bash "$X" > /dev/null 2>&1; }
