@@ -1,8 +1,16 @@
 # critterline: a Claude Code status line with a pet
 
-**A fast Claude Code status line with a small animal that reacts to your chat.** See it move: **[critterline.tushar.cloud](https://critterline.tushar.cloud)**
+**A fast Claude Code status line with a small animal that reacts to your chat.**
 
-![The seven pets of critterline: cat, panda, bunny, red panda, penguin, capybara and otter](site/social.png)
+[![Tests](https://github.com/Tusharmohanpuria/critterline/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Tusharmohanpuria/critterline/actions/workflows/test.yml)
+[![Release](https://img.shields.io/github/v/release/Tusharmohanpuria/critterline?color=ff9a3d)](https://github.com/Tusharmohanpuria/critterline/releases)
+![Windows, Linux, macOS](https://img.shields.io/badge/runs%20on-Windows%20%7C%20Linux%20%7C%20macOS-24122e)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-24122e)](LICENSE)
+[![Buy me a coffee](https://img.shields.io/badge/buy%20me%20a%20coffee-FFDD00?logo=buymeacoffee&logoColor=000)](https://buymeacoffee.com/tusharmohanpuria)
+
+![Demo: the cat thinks, searches, writes, tests, trips over an error and celebrates, then the pet changes to a panda, bunny, red panda, penguin, capybara and otter](site/demo.gif)
+
+**[Try all pets and moods in your browser](https://critterline.tushar.cloud)**
 
 On the left: context use, cost of this prompt and the session, your real plan limits, git and what Claude is doing now. On the right: a pet with 24 moods, such as thinking, testing, error, waiting for you and sleeping.
 
@@ -65,6 +73,12 @@ Delete the `statusLine` entry in `~/.claude/settings.json`, then `~/.claude/stat
 
 `bash test/cases.sh statusline.sh pets` checks the status line with odd input, `bash test/install.sh` the installer. Both run on Windows, Linux and macOS for every change. The plugin: `claude plugin test plugins/pet-bar`.
 
-Do you like it? [Buy me a coffee](https://buymeacoffee.com/tusharmohanpuria).
+## Support
 
-[MIT licence](LICENSE). Not affiliated with Anthropic.
+critterline is free. If it makes your waiting time nicer, you can buy me a coffee, star the repository or [send me an idea](https://github.com/Tusharmohanpuria/critterline/issues).
+
+<a href="https://buymeacoffee.com/tusharmohanpuria"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" height="50"></a>
+
+## Licence
+
+[MIT](LICENSE), made by [Tushar Mohanpuria](https://github.com/Tusharmohanpuria). Not affiliated with Anthropic.

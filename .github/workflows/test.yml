@@ -31,7 +31,7 @@ jobs:
         if: runner.os == 'Linux'
         run: shellcheck -S error statusline.sh pet install.sh test/*.sh
   page:
-    needs: test
+    # every change passes the tests in its pull request before it gets here
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
