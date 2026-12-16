@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# critterline: a Claude Code status line with a pet. Install or update:
+#   curl -fsSL https://critterline.tushar.cloud/install.sh | bash        (on Windows: in Git Bash)
+# or, in a clone of the repository:  bash install.sh
+# It writes ~/.claude/statusline.sh, ~/.claude/statusline-pets, ~/bin/pet, the statusLine setting and 7 fonts, for your user only.
+# Files it replaces are copied to ~/.claude/backups first.
+main() {
+  set -e
+  ((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 403)) || { echo "This needs bash 4.3 or newer. On a Mac: brew install bash, then run it with that bash."; exit 1; }
+  local d=$HOME/.claude from= tmp= win= c l t f F a; local p=$d/statusline-pets b
+  b=$d/backups/critterline-$(date +%Y%m%d-%H%M%S); case $(uname -s) in MINGW* | MSYS* | CYGWIN*) win=1 ;; esac
+  [ -n "${BASH_SOURCE[0]}" ] && from=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+  if [ -z "$from" ] || [ ! -f "$from/pets/cat.txt" ]; then      # not in a clone: fetch the files
+    tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT; from=$tmp; echo "Downloading critterline (about 9 MB)..."
+    curl -fsSL https://codeload.github.com/Tusharmohanpuria/critterline/tar.gz/refs/heads/main | tar -xz -C "$tmp" --strip-components=1
+  fi
+  mkdir -p "$b" "$p/real" "$d/statusline-state/statusline-in" "$HOME/bin"
+  for f in "$d/statusline.sh" "$d/settings.json" "$HOME/bin/pet"; do [ ! -f "$f" ] || cp "$f" "$b/"; done
+  cp "$from/statusline.sh" "$d/statusline.sh"; cp "$from/pet" "$HOME/bin/pet"; chmod +x "$d/statusline.sh" "$HOME/bin/pet"
+  cp "$from"/pets/*.txt "$p/"; cp "$from"/pets/real/*.txt "$p/real/"; [ -f "$p/current" ] || echo cat > "$p/current"
+
+  # the statusLine setting; on Windows `source` saves starting a second shell
+  c='~/.claude/statusline.sh'; [ -z "$win" ] || c="source $c"
+  l='"statusLine": { "type": "command", "command": "'$c'" }'; t=; [ ! -f "$d/settings.json" ] || t=$(< "$d/settings.json")
+  if [[ $t =~ ^[[:space:]]*(\{[[:space:]]*\})?[[:space:]]*$ ]]; then printf '{\n  %s\n}\n' "$l" > "$d/settings.json"
+  elif [[ $t == *'"statusLine"'* ]]; then
+    if command -v jq > /dev/null && jq --arg c "$c" '.statusLine = { type: "command", command: $c }' "$d/settings.json" > "$b/new.json" 2> /dev/null
+    then cat "$b/new.json" > "$d/settings.json"; rm "$b/new.json"
+    else rm -f "$b/new.json"; [[ $t == *"\"$c\""* ]] || echo "One step left: in $d/settings.json, replace the statusLine setting by $l"; fi
+  elif [[ $t =~ ^[[:space:]]*\{ ]]; then printf '{\n  %s,%s\n' "$l" "${t#*\{}" > "$d/settings.json"
+  else echo "One step left: add this to $d/settings.json: $l"; fi
+
+  if [ -n "$win" ]; then F=$(cygpath "$LOCALAPPDATA")/Microsoft/Windows/Fonts
+  elif [ "$(uname -s)" = Darwin ]; then F=$HOME/Library/Fonts; else F=${XDG_DATA_HOME:-$HOME/.local/share}/fonts; fi
+  mkdir -p "$F"
+  for a in "$from"/fonts/*.ttf; do f=$F/${a##*/}; cmp -s "$a" "$f" || cp "$a" "$f" || echo "${a##*/} is in use: close the terminals and run this again."; done
+  if [ -n "$win" ]; then
+    PET_BACKUP=$(cygpath -w "$b") powershell.exe -NoProfile -Command - <<'END_PS'
+$k = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts'; if (-not (Test-Path $k)) { New-Item $k -Force | Out-Null }
+Add-Type -Namespace W -Name F -MemberDefinition '[DllImport("gdi32.dll",CharSet=CharSet.Unicode)]public static extern int AddFontResourceW(string f);'
+$list = @(); foreach ($f in Get-ChildItem "$env:LOCALAPPDATA\Microsoft\Windows\Fonts\StatusPet3-*.ttf") { $a = $f.BaseName.Substring(11); $n = 'StatusPet3 ' + $a.Substring(0,1).ToUpper() + $a.Substring(1); $list += $n; New-ItemProperty $k -Name "$n (TrueType)" -Value $f.FullName -PropertyType String -Force | Out-Null; [void][W.F]::AddFontResourceW($f.FullName) }
+$wt = "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json"
+if (Test-Path $wt) { $x = [IO.File]::ReadAllText($wt); $y = [regex]::Replace($x, '("face"\s*:\s*")(?![^"]*StatusPet)([^"]+)"', ('$1$2, ' + ($list -join ', ') + '"')); if ($y -match 'StatusPet') { if ($y -ne $x) { Copy-Item $wt "$env:PET_BACKUP\terminal-settings.json"; [IO.File]::WriteAllText($wt, $y) } } else { 'One step left: in Windows Terminal, Settings > Defaults > Appearance > Font face, enter: Cascadia Mono, ' + ($list -join ', ') } }
+
+END_PS
+    : > "$p/pictures"
+  else
+    command -v fc-cache > /dev/null && fc-cache -f "$F" || true
+    echo "Simple drawings are on. To try the real pictures: ~/bin/pet pictures (back: ~/bin/pet blocks)"
+  fi
+  echo "Installed. Open a new terminal window and start Claude Code. Replaced files are in $b"
+}
+main

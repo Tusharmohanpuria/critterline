@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# pet: the animal in the Claude Code status line. `pet` takes the next one, `pet back` the one before, `pet panda` picks one, `pet off` hides it.
+# `pet auto` changes it every 30 minutes; `pet auto 10 cat panda` every 10 minutes, only these two.
+# `pet pictures` shows the real pictures (needs the StatusPet fonts), `pet blocks` the simple drawings for any terminal.
+d=${STATUSLINE_PETS:-$HOME/.claude/statusline-pets}; now=cat; [ -f "$d/current" ] && read -r now < "$d/current"
+all=(); for n in cat panda bunny redpanda penguin capybara otter; do { [ -f "$d/$n.txt" ] || { [ -f "$d/pictures" ] && [ -f "$d/real/$n.txt" ]; }; } && all+=("$n"); done
+new=$1
+case $new in
+  pictures) : > "$d/pictures"; echo "Real pictures on"; exit ;;
+  blocks) rm -f "$d/pictures"; [ -f "$d/$now.txt" ] || echo cat > "$d/current"; echo "Simple drawings on"; exit ;;
+  auto) shift; every=30; [[ $1 =~ ^[1-9][0-9]{0,4}$ ]] && { every=$1; shift; }
+    for n in "$@"; do [[ " ${all[*]} " == *" $n "* ]] || { echo "No pet called $n. There are: ${all[*]}"; exit 1; }; done
+    [ $# -gt 0 ] || set -- "${all[@]}"
+    echo "auto $every $*" > "$d/current"; echo "A new pet every $every minutes: $*"; exit ;;
+  "") new=${all[0]}; for i in "${!all[@]}"; do [ "${all[i]}" = "$now" ] && new=${all[(i + 1) % ${#all[@]}]}; done ;;
+  back) new=${all[-1]}; for i in "${!all[@]}"; do [ "${all[i]}" = "$now" ] && new=${all[(i - 1 + ${#all[@]}) % ${#all[@]}]}; done ;;
+esac
+[ "$new" = off ] || [[ " ${all[*]} " == *" $new "* ]] || { echo "No pet called $new. There are: ${all[*]}, auto, off"; exit 1; }
+echo "$new" > "$d/current"; echo "Pet: $new"

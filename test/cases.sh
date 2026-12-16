@@ -1,0 +1,42 @@
+# cases.sh <statusline.sh> <pets folder>: odd input; every case must end 0, print 1 to 6 lines, no error text, no line wider than the window
+X=$1; P=$2; T=$(mktemp -d); U=$(printf '\342\226\216'); bad=0; n=0
+run() { # $1 name, $2 input, $3 columns, $4 text that must appear (optional)
+  ((n++)); printf '%s' "$2" | COLUMNS=$3 STATUSLINE_STATE=${ST:-$T/st} STATUSLINE_PETS=$P bash "$X" > "$T/o" 2> "$T/e"; rc=$?
+  l=$(wc -l < "$T/o"); w=$(perl -pe 's/\x1b\[[0-9;]*m//g; s/[\x80-\xbf]//g' "$T/o" | LC_ALL=C awk '{ if (length($0) > m) m = length($0) } END { print m + 0 }')
+  why=; ((rc)) && why+=" rc=$rc"; [ -s "$T/e" ] && why+=" error: $(head -c 160 "$T/e")"; ((l < 1 || l > 6)) && why+=" lines=$l"; (($3 > 0 && w > $3 - 4)) && why+=" width=$w"
+  [ -n "$4" ] && ! perl -pe 's/\x1b\[[0-9;]*m//g; s/\xc2\xa0/ /g' "$T/o" | grep -qF -- "$4" && why+=" missing '$4'"
+  [ -n "$why" ] && { ((bad++)); echo "BAD $1:$why"; }; }
+new='{"session_id":"n","model":{"display_name":"Opus 5.5"},"effort":{"level":"high"},"transcript_path":"/none.jsonl","workspace":{"current_dir":"/tmp"},"cost":{"total_cost_usd":0},"context_window":{"context_window_size":400000,"total_input_tokens":0,"current_usage":null}}'
+for c in 40 60 84 100 160 300; do run "new session $c" "$new" $c; done; run "new session sleeps" "$new" 112 'Sleeping...'
+run 'new session cost' "$new" 112 'This prompt $0.00 · session $0.00'
+mkdir -p "$T/st"; echo "$(date +%s) 7 42 $(($(date +%s) + 300000))" > "$T/st/usage-now.txt"; cp "$T/st/usage-now.txt" "$T/u"; run 'last known limits' "$new" 112 '42%'; cmp -s "$T/st/usage-now.txt" "$T/u" || { ((bad++)); echo 'BAD old numbers were stored as new'; }
+echo "1 7 42 5" > "$T/st/usage-now.txt"; run 'limits of an old week' "$new" 112; grep -q 42% "$T/o" && { ((bad++)); echo 'BAD shows an old week'; }; echo 'x y' > "$T/st/usage-now.txt"; run 'broken limits file' "$new" 112
+# a new day: session files older than two weeks go, newer ones stay
+mkdir -p "$T/st/statusline-in"; : > "$T/st/statusline-in/new.json"; touch -t 202001010000 "$T/st/statusline-in/old.json"; echo "2020-01-01 $(($(date +%s) + 300000)) 5 40" > "$T/st/usage-day.txt"
+lim=${new/\}\}/\},\"rate_limits\":\{\"seven_day\":\{\"used_percentage\":42,\"resets_at\":$(($(date +%s) + 300000))\}\}\}}; lim=${lim//\\/}
+run 'a new day' "$lim" 112 '42%'; sleep 1; [ -f "$T/st/statusline-in/new.json" ] && [ ! -f "$T/st/statusline-in/old.json" ] || { ((bad++)); echo 'BAD cleaning old sessions'; }
+# text that tries to send commands to the terminal must lose its control characters
+evil=${new/high/a\\u001b]0;x\\u0007b\\u009bc}; run 'control characters' "$evil" 112; LC_ALL=C grep -q "$(printf '\033]0\|\007\|\302\233')" "$T/o" && { ((bad++)); echo 'BAD a control character came through'; }
+# what it saves is for this user only, and nothing is written again while nothing changed
+mkdir -p "$T/q/statusline-in"; own() { printf '%s' "$lim" | COLUMNS=112 WT_SESSION=x STATUSLINE_STATE=$T/q STATUSLINE_PETS=${2:-$T/none} bash "$X" > /dev/null 2>&1; }
+(umask 022; own); case $(uname -s) in MINGW* | MSYS*) ;; *) [ "$(find "$T/q" -type f -perm -004 | wc -l)" -eq 0 ] || { ((bad++)); echo 'BAD others can read the saved files'; } ;; esac
+[ "$(find "$T/q" -type f | wc -l)" -ge 3 ] || { ((bad++)); echo 'BAD saved nothing'; }
+sleep 1; : > "$T/mark"; own; [ -z "$(find "$T/q" -type f -newer "$T/mark" ! -path '*statusline-git*')" ] || { ((bad++)); echo 'BAD wrote again although nothing changed'; }
+find "$T/q" -type f -delete; STATUSLINE_REDRAW=1 own; [ -z "$(find "$T/q" -type f)" ] || { ((bad++)); echo 'BAD a redraw for the key wrote a file'; }
+# pet off hides the pet, and the words stay
+(mkdir -p "$T/off"; cp "$P"/*.txt "$T/off"; echo off > "$T/off/current"); Q=$P; P=$T/off; run 'pet off' "$new" 112 'Context'; grep -q Sleeping "$T/o" && { ((bad++)); echo 'BAD pet off still shows a pet'; }; P=$Q
+# the context colour and advice follow the share of the user's limit, whatever its size
+for l in '400000 239000 good for 1k more' '400000 240000 big: start' '200000 119000 good for 1k more' '200000 120000 big: start' '1000000 590000 good for 10k more'; do read -r s k say <<< "$l"
+  x=${new/\"context_window_size\":400000/\"context_window_size\":$s}; CLAUDE_CODE_AUTO_COMPACT_WINDOW= run "limit $s with $k" "${x/\"total_input_tokens\":0/\"total_input_tokens\":$k}" 200 "$say"; done
+run 'no input' '' 100; run 'not JSON' 'rubbish {{{' 100; run 'empty object' '{}' 100; run 'no COLUMNS' "$new" 0
+run 'strange folder' "${new/\/tmp/C:\\\\\\\\My Files\\\\\\\\caf$(printf '\303\251') \\\\\"x\\\\\"}" 120
+run 'long name' "${new/Opus 5.5/$(printf 'x%.0s' {1..300})}" 100
+full='{"session_id":"f","prompt_id":"p","session_name":"demo","model":{"display_name":"Opus 5.5"},"transcript_path":"'$T'/l.jsonl","workspace":{"current_dir":"/tmp"},"cost":{"total_cost_usd":1234.567,"total_lines_added":12345,"total_lines_removed":999},"context_window":{"context_window_size":400000,"total_input_tokens":399999},"rate_limits":{"five_hour":{"used_percentage":100,"resets_at":1},"seven_day":{"used_percentage":100,"resets_at":1}}}'
+: > "$T/l.jsonl"; for c in 60 90 112 200; do run "all limits full $c" "$full" $c; done
+head -c 40000 /dev/urandom > "$T/l.jsonl"; run 'log is rubbish' "$full" 112
+printf '{"message":{"content":[{"type":"text","text":"hi"}],"stop_reason":"end_turn"},"type":"assistant"}\n' > "$T/l.jsonl"; run 'log without user' "$full" 112
+Q=$P; P=$T/p; cp -r "$Q" "$P"; for v in 'auto' 'auto 0 cat' 'auto x cat panda' 'auto 5 cat panda' 'auto 5 nosuch' 'dragon' '' 'off' 'cat'; do echo "$v" > "$P/current"; run "current='$v'" "$new" 112; done
+for a in cat panda bunny redpanda penguin capybara otter; do echo $a > "$P/current"; : > "$P/pictures"; run "$a pictures" "$new" 112 'Sleeping...'; rm "$P/pictures"; run "$a blocks" "$new" 112 'Sleeping...'; done
+rm -rf "$P"; run 'no pets folder' "$new" 112; P=$Q; : > "$T/file"; ST=$T/file run 'state folder cannot be made' "$full" 112
+echo "cases $n, bad $bad, bash $BASH_VERSION, $(uname -s)"; rm -rf "$T"
+exit $((bad > 0))

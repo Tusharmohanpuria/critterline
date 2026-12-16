@@ -1,0 +1,168 @@
+15
+~..         ~g.▁~a.▅~ac▆▆~a.▄~d.▁
+~..       ~c.▁~.. ~g.▝~da•••~ca▂~a.▏
+~.. ~z.▗▃▄~i.▅▅~zc▆~za▅~zc▉~c.▏▀~..    
+~.. ~z.▜~zi▘~cz●~zi▇▆▆~cz●~iz▆~z.▋~..     
+~z.▗~zc▃~cz▅~ic▀~zz▀~caω~zc▀~cc▖~cn▇~c.▏~..     
+~z.▝~cz▃~zc▍~cp▁~cc▁▂~cn▂▂~cc▁~c.▍~..     
+17
+~..       ~ca▏~nz▃~z.▆▄~i.▄~z.▄▃▅▅~c.▗
+~..      ~c.▗~cz▘~iz▀~zi▆~cz●~zi▇▅▅~cz●~zz▖~zc▎
+~c.▝▘▝▘▃~z.▁~c.▟~zz▆~cz▃▁▁~da▁~ha▀~aa▝~zz▁~ni▂~zc▘
+~..   ~c.▐~zi▗~iz▗~cz▝~gc▀~pn▀~cc▂▂~nc▁~cz▇▇~cc▌~c.▍~.. 
+~c.▗~a.▂~e.▁~.. ~n.▀~nc▀~cz▅~cp▌~cn▁▂~nc▀~pc▀▇▇~c.▛~..  
+~ce▋~ca▂▂~cd▂~.. ~c.▝▀▀▘~..        
+17
+~..           ~c.▗~ac▅▆▆▆~c.▁
+~..  ~c.▁~..     ~c.▖~a.▁~c.▗▝~ca▂~aq▖~qa√~ca▁~c.▖
+~.. ~c.▝~zz▗~nz▖~ic▆▇▇▇~ia▇~zz▇~zc▊~c.▏▝▘~..   
+~.. ~c.▝~cz▏~zi▃~iz▁~cz●~zi▆▆~za▏~cz●~az▅~d.▃~g.▁▁▁▁~.. 
+~z.▄~zc▆~zn▖~cz▅~zc▀▀~zn▀~caω~ac▀~cg▘~gg▀~ae<~ag/~ae>~gg▀~gc▌~.. 
+~z.▝~zc▀~cz▂~cp▌~cc▆~dc▃▃~cd▁▌~cg▂▂▂▂▂▃~c.▘~.. 
+16
+~..    ~k.▁▃~m.▃~k.▂▁~..   ~k.▝▗~..  
+~..  ~c.▗~kk▘▃~ck▁▁▂▂▝~c.▃~.. ~g.▁~c.▂~k.▘~.. 
+~..  ~k.▜~zc▆▇~cz●~zz▆▆~za▀~ci●~zz▝~c.▆~ge▏~gc▅▋~.. 
+~k.▁~i.▂~cz▘▃~ci▂~cz▂~ca▂ω~ka▂~cz▅~ck▅~cg▍~ec▘~..   
+~cz▍~iz▚▚~ka▆~cc▌~ck▂~cc▀~ck▘~zz▀~kc▋~c.▛~dc▋~gc▅~g.▅~c.▖~.. 
+~c.▝~k.▀~cz▃~kc▎▀~cc▌~kc▀▀▀~cc▂~c.▇~cg▂▂▂▂~c.▎
+16
+~..        ~c.▁▂▁~.. ~k.▗▟▖~.. 
+~.. ~c.▗~z.▅▆▄▆▆~zc▆~ia▅~za▆~zc▊~c.▏~..  ~k.▃▃
+~.. ~c.▝~cz▖~zz▂~zi▇~cz●~zi▆▆~za▀~cz●~zz▇~zc▍~c.▁~..  ~k.▘
+~p.▁~i.▂~cz▚▃~ci▂~cz▂~ca▂ω~oe▇~ye▊~ec▇▇~oc▇▎~..  
+~cz▌~iz▚~zz▚~pp▘~np▌~cp▁▁~cy▋~os▉~ao▆▆▆▍~oc▎~..  
+~c.▝~n.▀~zc▀~nc▏~cn▂~cc▌▌~co▃▃~da▅~co▃~oa▅~oc▀~y.▘~..  
+19
+~..     ~c.▁▁▁▃▃▄~z.▁▂~c.▚~..     
+~..    ~ac▗~az▀~zc▇▇~zi▁~ii▌▌~zi▃~zn▅~zc▋~c.▎~..    
+~..    ~d.▀~zz▚~zi▁~iz▘~cz●~zi▆▇~aa▌~cz●~ii▇~zc▖~..    
+~..     ~zp▝~cz▃~ci▂~cz▂▃~ha▀~za▇▇~zc▆▇▇▆▅~c.▖
+~c.▝▀▘~z.▗~zc▇▆▖~cp▏~nc▀~pc▀~zp▗~zz▌▇▊▀~nz▖▗~zz▌~c.▌
+~.. ~c.▝~.. ~c.▝~z.▀~zc▀~ic▘~cc▏~cn▁~cc▌~cz▆▅~zc▀~cz▃▃~zc▀~z.▀▀~c.▘
+19
+~.. ~c.▗~e.▄~d.▄~c.▅▅▅▅▅~d.▆▄~..  ~k.▂▀▚▖~..  
+~.. ~c.▟~cd▗~in▗~ic▇~iz▇~ii▀▀~ip▇~zc▇~ic▖~c.▙~..  ~k.▀▐▌~..  
+~c.▐~co▁~od▝~cz▍~iz▘~cz●~iz▝~ai▆~za▘~cz●~zz▅~ed▖~c.▊~.. ~c.▁▁▁▁▁
+~.. ~c.▂~zc▝▀~cz▃▂~ca▂ω▃~zc▀~cz▆~c.▘▁▐~cd▂▂~qd•=~dc▌
+~cz▌~zi▆~zz▘~cc▌~cp▃~cc▁▌~ec▗▇~ed▇▇▇~gd▇~gc▁~cd▂▂~qd•=~dc▌
+~c.▝~n.▀~zc▀~nc▝~cp▗~dc▃~cd▀~cg▂▂~ce▂▂~cg▂~ec▘~ac▌~cd▂▂~qd•=~dc▌
+15
+~..  ~ac▗~zc▅~a.▅~z.▂▃~i.▃▃~z.▃~zc▅▆~ac▖~..  
+~..  ~ca▎~nz▀~zi▘▗~ia▀~ii▌▀~zi▗~iz▀~in▅~zc▋~c.▏~.. 
+~..  ~cz▌~iz▀~zi▆~za▖~ca◉~az▇▃~aa▏~ca◉~az▎~pz▝~c.▖~.. 
+~z.▄~zc▆▅~cz▇~za▀~az▂~zd▀~ca▃ω▃~zc▀~an▂~ac▃~e.▄~c.▖
+~n.▀~zn▀~zc▘~yc▀▇~ya▇▆▅~oc▆~at▝~ya▅~oa▇~oc▆~yc▀~c.▊
+~.. ~c.▝▀▀~cy▃~co▃▃~oc▘~cy▂~yc▍~co▃▃▃~c.▛▘
+15
+~.. ~k.▗▞▎~..      ~c.▁▁~..   
+~k.▝▘~c.▗~z.▆~zc▆~z.▅▆▆▇~yz▃~dz▅~oz▃~c.▎~..  
+~..   ~cz▍~zi▃~iz▁~cz●~zo▋~so▗▇~cy◉~so▊~oc▌~..  
+~.. ~z.▗▃~zc▝▀~ci▂~cz▁~ca▁ω~ct▂~co▃~oc▀▚~d.▃~.. 
+~.. ~ci▍~iz▗~ni▝~pc▚~cp▂~cc▁~cp▊~nc▌~cc▀▇~c.▏▝~o.▀~c.▘
+~.. ~c.▝~n.▀~z.▀~cp▎~np▀~zc▁~pc▀~cc▀~pc▀▀~c.▍~..   
+18
+~..  ~c.▃▂▁▃~i.▁~c.▗~cz▀~zc▆▅~c.▏~..      
+~.. ~ca▌~za▅~zz▀~ic▇~ii▀▀▀~zi▂~in▅~az▝~c.▍~..      
+~.. ~e.▝~az▘~ii▁~zi▗~cz●~iz▀~ia▀~iz▏~cz●~zz▀~zc▖~..      
+~.. ~z.▁~zc▀~cz▂~ci▁~cz▁▁~caω▂~zd▚~za▀~vc▖~a.▄▄▄▄▄~c.▖
+~cz▌~zi▆▀~cz▚~cc▌▁▂~mc▗~kd▆~pk▗~kc▚~ca▊~aa▌~oa===~aa▏~c.▌
+~c.▝~n.▀~zc▀▘~nc▀~cc▊~ac▝~cz▃~ck▅~cc▂~ca▉~ac▎~ca▂~oa===~ca▂~c.▌
+20
+~.. ~d.▁~z.▁~a.▁~c.▂~i.▁~z.▂~i.▁~zc▗~ac▅~zc▅~d.▁~..  ~k.▗▍~.. ~k.▄~..  
+~.. ~ca▍~zz▆▅~iz▇~zi▁~ii▀▀~zi▃~in▆~zz▋~ac▎~..  ~k.▝▘▝▁▄▖
+~.. ~d.▝~zz▘~zi▁~iz▘~cz●~ai▅~zi▆~za▘~cz●~ii▆~cz▝~c.▖~.. ~c.▆▖~.. ~k.▝~..  
+~c.▁▐~cz▃▂~ci▁~cz▁~zz▁~caω~pz▂~cz▃~ic▀~c.▜~a.▄▅~ac▅▅~a.▃~c.▖~..  
+~cz▌~zi▆~iz▅~ic▖~cc▇▁▁~cn▌~nn▀~cn▗~cd▉~co▍~ca▝~rc••~ac▁~ca▘~ad▏~c.▏~.. 
+~c.▝~n.▀~z.▀~zc▘~cn▂~cp▂~cc▚~cn▃~nc▀~cc▀~cp▂~ca▋~cg▋~ca▂▂▂~gc▎~..   
+17
+~..   ~c.▖~z.▃▃▃~i.▄▄▄~z.▆~zc▇▇~c.▁~..   
+~.. ~c.▁▁~ac▝~zn▚~zi▁▅~cz●~ai▅~zi▅~iz▘~cz●~iz▅~zc▖~c.▏~..  
+~mc▗▇~mp▇~cm▝~cz▖~zz▂~zi▂~zz▎▌~caω~ea▗~zz▅~ni▆~cz▆~z.▁~m.▃~q.▖
+~p.▐~mn▀~pm▅▅~pp▋~zc▗▆~pz▇~cz▇~cm▌~mm▇▌▌▌▇▌~qc▍
+~cn▌~nn▌▌▗~nc▘~cp▁▀~zc▂~pc▗~dm▀~zm▂▂~mm▀▂~dm▁~mc▉~c.▘
+~c.▝~n.▀~cn▃▃~pc▍▇▀~c.▀▘~ca▇~cc▆▁~cz▇~c.▘~.. ~c.▝~.. 
+18
+~..         ~k.▝▗▘▖~..     
+~c.▗~z.▗▃~i.▃▄▄~ci▀~zc▆▇▊~c.▏▗~a.▃▃▃▃▃~c.▗
+~.. ~ac▀~iz▆~zi▗~cz●~zi▅▆~zz▏~cz●~zz▅~z.▖~c.▐~ao▊~qa√~aa▏~ga==~ac▌
+~c.▁~zc▝~cz▂~pz▁~nz▂~da▂~caω▗~cz▅~ci▆~c.▘▐~ao▊~qa√~aa▆~ga==~ac▌
+~cz▌~iz▗~zc▋~cc▀~pc▇~cp▂~nc▂~cn▀~pc▀~cc▁~.. ~c.▐~ca▁~qa√~ca▁~ga==~ac▌
+~c.▝~n.▀~zc▘~cc▀▇▃~cz▃~cn▃~cp▂~cc▂~c.▍~..  ~cc▌~c.▘▜▎~.. 
+18
+~..  ~c.▂▂~.. ~c.▁▁▁▂~a.▁▁~u.•~.. ~u.•~.. ~u.•~..  
+~.. ~c.▝~zz▌▅~zc▇~ic▇~in▇~ic▇~zi▘~za▆~zz▊~ac▍~..      
+~.. ~c.▐~pz▎~zi▃~iz▘~cz-~zi▆~ai▆~zz▘~cz-~zi▅~zp▖~c.▗~p.▆▆▆▆~c.▆
+~c.▗~zc▃~zp▝~cz▃▁▁~zz▁~caω~cz▁▃~ic▀~c.▝~.. ~ec▝~pz▖~ke▅~pc▊~c.▘
+~cz▍~iz▚~zz▆~zc▎~pc▇~cp▌~cc▗~nc▀~cn▗~np▌~c.▙~..  ~s.▗~ac▆~ap▆~sc▖~c.▖
+~c.▝~n.▀~zc▀~nc▎~cp▂~cc▌▌▀~pc▝~cc▗▌~c.▌▗~cp▘~ck▆▆~cp▇~c.▋
+18
+~..   ~a.▁▁~c.▁▂▃▂▂~a.▁▃▖~.. ~k.▗▞▘~.. 
+~..  ~ca▋~az▍~zz▅▘~ii▁▀▀▂~iz▇~zz▃~za▎~c.▍~.. ~k.▅▀▘
+~..  ~c.▝~cz▖~zi▂~iz▀~cz●~ia▝~zi▆~zz▘~cz●~ii▀~cz▝~c.▖~.. ~k.▀▆▖
+~c.▁~z.▂▂~zz▝~cz▃▖~az▃~aa▃~caω~aa▌~az▆▃▃~c.▖~..    
+~cz▌~iz▘~zi▀~cz▝~c.█~gc▁~aa▌~va▝~av▁~vv▀~av▂~aa▌~ac▍~cc▊~..    
+~c.▝~n.▀~z.▀▀~pc▝~ec▝~ca▆▆▆▆▆▆~d.▝~c.▘~..    
+17
+~.. ~o.▆~y.▘~..     ~c.▁~d.▁~c.▁~..      
+~.. ~c.▁~zc▆▆~i.▅~ic▆▆▆~zg▇~zz▆~zc▊~c.▏~.. ~c.▀▄~..  
+~.. ~c.▝~cz▖~zi▃~iz▚~ca>~ai▇~zi▇~zz▌~cz<~zz▇~zc▍~c.▁▁▁▘▁
+~z.▗~ic▅~cz▚~zc▀~ci▃~cz▃▂~ha▀~pz▗~ac▘~vd▅▅▅▅▅▅~dc▌
+~ic▝~zz▀~ii▗~zc▍~cp▗▂~cc▚~nn▀~cn▗~cd▘~vv▀~av▗~aa!~fa▝~vv▏~vd▌~c.▌
+~.. ~p.▀~z.▀~nc▘~cn▂~nc▀~dc▗~cd▀▀▂▂▂▂▂▂▂~c.▖
+16
+~.. ~k.▗▖~..        ~q.▗~qc▆▆~q.▆~c.▖
+~k.▃▖▘~..     ~c.▁▖~e.▁~qc▝~aq√~qq▀▁~d.▍
+~k.▝~.. ~c.▗~zz▗~zc▇~ic▆▇▇▆~za▆~zz▌~c.▍▀▘▘~.. 
+~..  ~c.▁~cz▏▁^~az▇~zi▇~zz▇~cz^~iz▇~c.▙▃~.. ~k.▗▄
+~.. ~z.▐~zz▖~zp▂~pc▀~pz▆~zz▅~ha▀~zz▅▆~cz▇~pc▀~c.▀~..  ~k.▘
+~..  ~n.▀▀~nc▏~cn▁~zc▀~cn▂~zc▀~cz▂~cp▂~c.▏~..    
+16
+~..        ~c.▃~.. ~c.▗~.. ~vv▌~v.▇▇~.. 
+~.. ~c.▁~z.▅▅▅~ic▆▇▇~zz▂▂~z.▙~c.▎~.. ~v.▀~..  
+~.. ~c.▝~az▘~ni▘~zz▘~cz^~zz▇~zi▇~zz▀~cz^~iz▇~zc▖~.. ~vv▏▇~v.▎
+~.. ~p.▂~ic▝~cz▂~ci▁~zz▀~vz▅~caω~zz▀~va▇~vz▅~vc▖~c.▖~..   
+~cz▌~zz▚▘~zc▌~cc▇~cp▁~zv▍~vv▀▀▌▌~vc▎~c.▀~..   
+~c.▝~n.▀~z.▀~nc▘~dc▁▁~cv▇▅▃▃▆~c.▊~..    
+20
+~..   ~d.▂~zc▆▆▅~z.▃~i.▄▄▃~z.▅~zc▅▅~a.▖~..  ~o.▃▄~.. 
+~..   ~c.▐~az▘~in▆~ii▀▀▁▀▀▌~iz▆~zz▝~ec▘~.. ~o.▐▜▆▆
+~.. ~c.▁▁▐~zz▎~zi▆▆~cz-~iz▝▀▘~cz-~zi▅~zz▖~c.▍~..  ~o.▝▀▘
+~zc▗▇▇▅~ec▗~cz▆~pi▅~zc▀~cz▂~caω~cz▃~zc▀~ci▆~c.▘~..      
+~zc▝~zz▖▘~ii▀~zc▋~cp▏~nc▀~np▀~cc▌▚~cp▌~pc▀~c.▍~..       
+~.. ~c.▝~p.▀~n.▀▀~c.▜~cp▂~cc▂~c.▛~cc▌▆▀~c.▘~..       
+18
+~..           ~c.▗~a.▅~ac▆▆▆▆~a.▖
+~.. ~c.▗~z.▄▄▃~i.▄~z.▅~ci▀~zc▇~zz▅~zc▋~c.▝~a.█~caHi!~a.█~ac▘
+~.. ~c.▝~cz▖~zi▘▗~cz●~zi▅~ai▅~az▌~ci●~zz▅~z.▖~c.▁▘~k.▂▖~..  
+~.. ~z.▁~ic▝~cz▁~zz▘~pz▃~cz▂~ha▀~nz▁~cz▃~pi▆~cp▀~cc▌~c.▏~k.▂▀~..  
+~cz▌~zi▆~zz▘~zc▇~cc▆~cp▁~pc▘~cn▘~nn▀~zn▌~pc▀~c.▀▘~..  ~k.▘~..  
+~c.▝~z.▀~cz▃~ip▘~pc▀~cc▇▗~nc▀▀▀~cc▌~..       
+20
+~..        ~u.z~.. ~u.Z~cc▂~..    ~c.▅~m.▃~p.▖~.. 
+~..    ~d.▗~c.▇▘~.. ~c.▝▘~..   ~c.▅~..  ~c.▗~cm▎~mc▉~c.▎
+~..     ~c.▂▃~p.▃~zc▅▇~ac▖~..    ~c.▝~m.▀~k.▀~p.▘~.. 
+~.. ~e.▁~z.▅~cz▀~zc▇~ii▌▀~iz▉▀~zz▀~zc▋~ca▀~sc▅~oc▅~o.▅▃~c.▂~.. ~c.▝▘
+~z.▗~cz▘~zz▚~zi▂~cz-~zi▇▇~zz▀~cz-~az▌~da▘~oa▗~so▘~oo▝~mo▘~oo▗~to▖~co▀~c.▖~.. 
+~z.▝~zc▘~cg▃~dz▆~ci▅~cz▅~caω~cz▅~od▅~ca▂~cs▂~co▂▂▂▂▂▂▂▂~c.▖
+16
+~..        ~c.▂~a.▁~c.▁~.. ~v.▐!!▏
+~.. ~d.▁~zc▆▆~z.▅~ic▆▆▆~zz▂~za▇~zc▊~c.▏~v.▝~.. ~v.▘~i.▄
+~.. ~c.▝~cz▖~zi▂~iz▘~cz●~zi▇~ai▇~zz▀~cz●~zz▆~k.▙▆~m.▃~c.▖~.. 
+~c.▁~i.▁~zc▝~cz▂▁▃▃~hao~kz▂~ca▃~kc▚~mm▉~cm▖~km▖~mc▌~c.▏
+~cz▌~iz▘~zz▘~ic▖~cc▇~ck▁~cc▀~ck▘~kz▀~kk▌~cm▌~mm▊~cc$~cm▘~mc▍~.. 
+~c.▝~z.▀~zc▀▘~kc▀~cc▂~kc▀~ck▃~kc▀~ck▂~cc▗~k.▝▝▀~c.▘~.. 
+20
+~..   ~c.▗~ac▆~ca•••~ac▆▖~..          
+~..   ~c.▝~ca▂~ad▇~ca▁▁▁~ac▘~c.▂▁▂▂▖~a.▃~z.▃~c.▖~..  
+~.. ~c.▗~a.▁▂~ac▃▃~a.▃~ac▃~cz▗~z.▆~ip▇~zi▀~ii▀~zi▂~iz▇~nz▝~zz▌~ac▎~..  
+~.. ~c.▐~da▏~ao▂▂~so▆~ao▆~sa▘~ac▌~zz▀~cz-~ai▆~zi▇~zz▀~ci-~ii▅~zz▀~zc▖~..  
+~ac▗▆~sc▆▆▆~ac▆~gc▎~ac▃▃~az▃▃~aa▃~caω~ac▀~zp▀~pi▅~cz▆▀~zc▅~p.▄
+~ac▝~ca▂~cs▂▂~ca▂▂~ac▝~ca▂~cs▂▂~ca▂▂~ce▂~nc▀~pc▀▀~cn▊~cz▂▂~zc▘
+19
+~..        ~c.▁~a.▁▂~c.▗~..  ~k.▛~.. ~k.▄~..  
+~..  ~ca▎~zc▇▇▆~ic▇▇▇~zz▂▀~zc▊~c.▏~..  ~k.▀▄▅~.. 
+~..  ~ca▚~zz▇~zi▃~iz▘~cz^~zi▇▇~zz▀~cz^~zz▗~zc▍~c.▂▂▂▂▂▁
+~c.▗~z.▂~zc▂~cz▃▂~ci▁~cz▁▁~caω~aa▌~ia▗~za▅~ga▅~ae▀~aa▊~ag▀▀~aa▖~c.▌
+~cz▌~iz▘~zi▀~cz▝~zc▌~nc▇~cp▁~pc▇▇~ca▌~az▎~kk▀~em▀~qz▆~za▏~ga▇▇~aa▏~ec▏
+~c.▝~n.▀~nc▀~cz▃~nc▎~cp▂~pc▇~cc▌▌~ca▃▃~cz▃▃~ca▃▃▃▃▃~c.▌

@@ -1,0 +1,47 @@
+name: test
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-latest, windows-latest, macos-latest] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: The Mac's own bash 3.2 gets a clear message
+        if: runner.os == 'macOS'
+        run: |
+          /bin/bash --version | head -1
+          ! /bin/bash install.sh || exit 1
+          PATH=/usr/bin:/bin STATUSLINE_AGAIN=1 /bin/bash statusline.sh < /dev/null | grep 'brew install bash'
+          brew install bash
+      - name: Status line
+        run: bash test/cases.sh statusline.sh pets
+      - name: Installer
+        run: bash test/install.sh
+      - name: Shell check
+        if: runner.os == 'Linux'
+        run: shellcheck -S error statusline.sh pet install.sh test/*.sh
+  page:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: read, pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: cp install.sh site/
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with: { path: site }
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
