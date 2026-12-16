@@ -49,6 +49,8 @@ button,.btn{font:700 17px/1.2 "Atkinson Hyperlegible",system-ui,sans-serif;color
 .go{background:var(--hero);color:var(--on)}.steps{padding:0;list-style:none;counter-reset:s;display:grid;gap:28px;margin-block:28px 0}.steps>li{counter-increment:s;display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:16px}.steps>li::before{content:counter(s);font:600 40px/1 Fredoka,system-ui,sans-serif}.steps>li>*{grid-column:2}.steps>li>:first-child{grid-row:1}
 .cmds{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:10px 28px;margin:6px 0 0}.cmds dt{font-weight:700}.cmds dd{margin:0}
 
+.guide{padding-bottom:0}.guide h2{margin-top:1.3em}.guide h2:first-child{margin-top:0}.guide .lines dt{color:#5fafff}.guide pre{background:var(--term);color:#eee;border-radius:16px;padding:18px 20px;overflow-x:auto;font-size:16px;line-height:1.6;margin-block:0 1.2em}.guide pre code{font-size:.95em}.guide .top b a{text-decoration:none}
+
 /* why, questions */
 .why{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px 64px;align-items:center}.why .pic{--h:190px}
 details{border-top:2px solid light-dark(#24122e26,#f6e6f026);padding:4px 0}details:last-child{border-bottom:2px solid light-dark(#24122e26,#f6e6f026)}summary{font-weight:700;font-size:19px;padding:14px 0;cursor:pointer}details p{padding-bottom:8px}

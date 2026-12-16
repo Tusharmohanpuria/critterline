@@ -1,0 +1,23 @@
+# critterline
+
+> critterline is a free, open source (MIT) status line for Claude Code. It shows context use, cost, plan limits and git in six lines, next to a small pet that reacts to the chat. It runs on Windows (Git Bash), Linux and macOS with bash 4.3 or newer.
+
+Install or update: `curl -fsSL https://critterline.tushar.cloud/install.sh | bash`
+
+- Seven pets (cat, panda, bunny, red panda, penguin, capybara, otter) with 24 moods each, such as thinking, testing, error, waiting for you and done
+- Context in percent and tokens, yellow from 40% and red from 60% of the user's own limit
+- Cost of this prompt, the last prompt and the session, and until when the prompt cache stays warm
+- 5-hour and weekly plan limits with reset times, and today's share of the week
+- Git branch, changed files and pull request
+- About 0.1 seconds per redraw on Windows, about 0.015 seconds on Linux, at most 14 MB of memory for that moment
+- Uses no tokens and sends nothing anywhere
+- The pets are colour fonts, tested in Windows Terminal. Linux, macOS and the VS Code terminal start with simpler drawings
+
+Good fit: people who want a ready status line with all numbers and something fun to look at while agents work. Not the best fit: people who want to arrange their own widgets.
+
+## Links
+
+- [Home page with a live demo](https://critterline.tushar.cloud/)
+- [Guide: how to set up a Claude Code status line](https://critterline.tushar.cloud/claude-code-status-line/)
+- [Source code and README](https://github.com/Tusharmohanpuria/critterline)
+- [Releases](https://github.com/Tusharmohanpuria/critterline/releases)

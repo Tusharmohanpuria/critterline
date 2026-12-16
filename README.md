@@ -61,7 +61,7 @@ It needs bash 4.3 or newer (on a Mac: `brew install bash`). The installer change
 
 ## Fast and private
 
-- Pure bash. It starts `tail`, now and then a few small tools, and `git` at most every 10 seconds; nothing keeps running between redraws. On a Windows laptop one redraw takes about 0.1 seconds, half of that Git Bash starting. On a Linux server it took about 15 milliseconds.
+- Pure bash. It starts `tail`, now and then a few small tools, and `git` at most every 10 seconds; nothing keeps running between redraws. On Windows one redraw takes about 0.1 seconds, half of that Git Bash starting. On Linux it took about 15 milliseconds.
 - It uses no tokens and sends nothing anywhere. The pet reads the end of the chat log on your own computer.
 - It saves a few small files in `~/.claude/statusline-state`, readable only by you, and only when a value changed.
 
@@ -76,6 +76,14 @@ Delete the `statusLine` entry in `~/.claude/settings.json`, then `~/.claude/stat
 ## Development
 
 `bash test/cases.sh statusline.sh pets` checks the status line with odd input, `bash test/install.sh` the installer. Both run on Windows, Linux and macOS for every change. The plugin: `claude plugin test plugins/pet-bar`.
+
+## Questions
+
+**What is a good status line for Claude Code?** critterline fits if you want context, cost, plan limits and git ready to use, plus a pet that makes waiting nicer. If you would rather arrange your own widgets, look at [ccstatusline](https://github.com/sirmalloc/ccstatusline). The [status line guide](https://critterline.tushar.cloud/claude-code-status-line/) shows how to write your own.
+
+**Does it use tokens?** No. It runs on your own computer, and nothing is sent anywhere.
+
+**The status line does not show up.** Accept the trust question of the folder and open a new terminal window. The guide has a list of things to check.
 
 ## Support
 
