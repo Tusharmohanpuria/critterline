@@ -30,7 +30,7 @@ Suggestions are welcome: [open an issue](https://github.com/Tusharmohanpuria/cri
 curl -fsSL https://critterline.tushar.cloud/install.sh | bash
 ```
 
-On Windows run it in Git Bash. If it ends with "One step left", do that step. Then open a new terminal window and start Claude Code. Run it again to update.
+On Windows run it in Git Bash. If it ends with "One step left", follow that instruction. Then open a new terminal window and start Claude Code. Run the install command again to update.
 
 It needs bash 4.3 or newer (on a Mac: `brew install bash`). The installer changes files for your user only: `~/.claude/statusline.sh`, `~/.claude/statusline-pets`, `~/bin/pet`, the `statusLine` setting, seven fonts and, on Windows, the font list of Windows Terminal. Your old status line, `pet` command and settings are copied to `~/.claude/backups` first.
 
@@ -52,12 +52,12 @@ It needs bash 4.3 or newer (on a Mac: `brew install bash`). The installer change
 
 ## What the numbers mean
 
-- **Context:** how much each step reads again. Yellow from 40% of your limit, red from 60%: time for a new session.
+- **Context:** how full the context is. Yellow from 40% of your limit, red from 60%: time for a new session.
 - **This prompt, last, session:** cost at API list prices. On a subscription it is not a bill.
 - **Cache until:** reply before this time and the next step stays cheap.
 - **5h, week:** your plan limits, with the time left until each reset.
-- **Today 2% of 10%:** what today used of the weekly limit, next to a fair daily share.
-- **Empty by:** when the week runs out at the pace so far. Shown only if that is before the reset.
+- **Today 2% of 10%:** how much of your weekly limit you have used today, next to a fair daily share.
+- **Empty by:** when you will reach your weekly limit at your current pace. Shown only if that is before the reset.
 
 ## Fast and private
 
@@ -83,7 +83,7 @@ Delete the `statusLine` entry in `~/.claude/settings.json`, then `~/.claude/stat
 
 **Does it use tokens?** No. It runs on your own computer, and nothing is sent anywhere.
 
-**The status line does not show up.** Accept the trust question of the folder and open a new terminal window. The guide has a list of things to check.
+**The status line does not show up.** Accept the trust prompt for the folder and open a new terminal window. The guide has a list of things to check.
 
 ## Support
 

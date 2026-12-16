@@ -15,10 +15,10 @@ function react(mood, hold = 0) {
   if (+line.dataset.m !== mood) { draw(line, mood); hop(line); }
   said.textContent = SAYS[mood];
   clearTimeout(rest);
-  rest = setTimeout(() => { held = 0; react(13); rest = setTimeout(() => react(20), 20000); }, Math.max(hold, 5000));
+  rest = setTimeout(() => { held = 0; react(13); clearTimeout(rest); rest = setTimeout(() => { react(20); clearTimeout(rest); }, 20000); }, Math.max(hold, 5000));
 }
 function read() {
-  const all = document.documentElement.scrollHeight - innerHeight, p = all > 0 ? Math.round(Math.min(1, scrollY / all) * 100) : 100, n = Math.round(p / 5);
+  const all = document.documentElement.scrollHeight - innerHeight, p = all > 0 ? Math.round(Math.max(0, Math.min(1, scrollY / all)) * 100) : 100, n = Math.round(p / 5);
   $('#read').innerHTML = `Page <span class="c7">${'█'.repeat(n)}</span><span class="c2">${'░'.repeat(20 - n)}</span> <span class="c7">${p}%</span> read`;
   const here = $$('[data-name]').filter(s => s.getBoundingClientRect().top < innerHeight / 2).pop();
   $('#here').textContent = here ? here.dataset.name : '';

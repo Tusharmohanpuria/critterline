@@ -55,11 +55,15 @@ jobs:
     timeout-minutes: 10
     defaults: { run: { shell: bash } }
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
       - if: runner.os == 'macOS'
         run: brew install bash
+      - name: Wait until the website has this version
+        run: for i in {1..30}; do curl -fsSL https://critterline.tushar.cloud/install.sh | cmp -s - <(tr -d '\r' < install.sh) && exit 0; sleep 10; done; exit 1
       - run: curl -fsSL https://critterline.tushar.cloud/install.sh | bash
       - name: The installed status line prints its lines
         run: |
-          grep statusLine ~/.claude/settings.json
-          out=$(echo '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"/"},"context_window":{"used_percentage":20,"context_window_size":200000}}' | COLUMNS=120 bash ~/.claude/statusline.sh)
-          echo "$out"; grep -q Opus <<< "$out"; grep -q Context <<< "$out"
+          cmd=$(jq -er .statusLine.command ~/.claude/settings.json); echo "$cmd"
+          out=$(echo '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"/"},"context_window":{"total_input_tokens":40000,"context_window_size":200000}}' | COLUMNS=120 bash -c "$cmd")
+          echo "$out"; grep -q Opus <<< "$out"; grep -q 20% <<< "$out"
