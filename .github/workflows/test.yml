@@ -45,3 +45,25 @@ jobs:
         with: { path: site }
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+  live:
+    # the command from the website, as a new user runs it
+    needs: page
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-latest, windows-latest, macos-latest] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - if: runner.os == 'macOS'
+        run: brew install bash
+      - name: Wait until the website has this version
+        run: for i in {1..30}; do curl -fsSL https://critterline.tushar.cloud/install.sh | cmp -s - <(tr -d '\r' < install.sh) && exit 0; sleep 10; done; exit 1
+      - run: curl -fsSL https://critterline.tushar.cloud/install.sh | bash
+      - name: The installed status line prints its lines
+        run: |
+          cmd=$(jq -er .statusLine.command ~/.claude/settings.json); echo "$cmd"
+          out=$(echo '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"/"},"context_window":{"total_input_tokens":40000,"context_window_size":200000}}' | COLUMNS=120 bash -c "$cmd")
+          echo "$out"; grep -q Opus <<< "$out"; grep -q 20% <<< "$out"
