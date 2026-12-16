@@ -45,3 +45,21 @@ jobs:
         with: { path: site }
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+  live:
+    # the command from the website, as a new user runs it
+    needs: page
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-latest, windows-latest, macos-latest] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults: { run: { shell: bash } }
+    steps:
+      - if: runner.os == 'macOS'
+        run: brew install bash
+      - run: curl -fsSL https://critterline.tushar.cloud/install.sh | bash
+      - name: The installed status line prints its lines
+        run: |
+          grep statusLine ~/.claude/settings.json
+          out=$(echo '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"/"},"context_window":{"used_percentage":20,"context_window_size":200000}}' | COLUMNS=120 bash ~/.claude/statusline.sh)
+          echo "$out"; grep -q Opus <<< "$out"; grep -q Context <<< "$out"

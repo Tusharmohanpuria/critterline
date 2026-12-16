@@ -38,8 +38,10 @@ function play(i) {
 $('#play').onclick = e => { const b = e.currentTarget, on = !b.dataset.on; b.dataset.on = on ? '1' : ''; b.textContent = on ? 'Pause' : 'Play'; on ? play((step + 1) % DEMO.length) : clearTimeout(timer); };
 
 // another pet, everywhere on the page
+let want;
 async function pick(name) {
-  const img = new Image(); img.src = `pics/${name}.webp`; try { await img.decode(); } catch { return; }
+  want = name; const img = new Image(); img.src = `pics/${name}.webp`; try { await img.decode(); } catch { return; }
+  if (want !== name) return; // a later click wins
   pet = name; document.documentElement.style.setProperty('--pic', `url(pics/${name}.webp)`);
   $$('[data-m]').forEach(el => draw(el, +el.dataset.m));
   $$('.cast button').forEach(b => b.setAttribute('aria-pressed', b.dataset.pet === name));

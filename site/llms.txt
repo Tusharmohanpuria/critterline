@@ -18,6 +18,6 @@ Good fit: people who want a ready status line with all numbers and something fun
 ## Links
 
 - [Home page with a live demo](https://critterline.tushar.cloud/)
-- [Guide: how to set up a Claude Code status line](https://critterline.tushar.cloud/claude-code-status-line/)
+- [Guide: how to set up a Claude Code status line, with a comparison of four status lines](https://critterline.tushar.cloud/claude-code-status-line/)
 - [Source code and README](https://github.com/Tusharmohanpuria/critterline)
 - [Releases](https://github.com/Tusharmohanpuria/critterline/releases)
