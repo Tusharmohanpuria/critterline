@@ -8,11 +8,15 @@
 [![MIT licence](https://img.shields.io/badge/licence-MIT-24122e)](LICENSE)
 [![Buy me a coffee](https://img.shields.io/badge/buy%20me%20a%20coffee-FFDD00?logo=buymeacoffee&logoColor=000)](https://buymeacoffee.com/tusharmohanpuria)
 
+![The seven pets of critterline: cat, panda, bunny, red panda, penguin, capybara and otter](site/social.png)
+
+On the left: context use, cost of this prompt and the session, your real plan limits, git and what Claude is doing now. On the right: a pet with 24 moods, such as thinking, testing, error, waiting for you and sleeping.
+
+## Demo
+
 ![Demo: the cat thinks, searches, writes, tests, trips over an error and celebrates, then the pet changes to a panda, bunny, red panda, penguin, capybara and otter](site/demo.gif)
 
 **[Try all pets and moods in your browser](https://critterline.tushar.cloud)**
-
-On the left: context use, cost of this prompt and the session, your real plan limits, git and what Claude is doing now. On the right: a pet with 24 moods, such as thinking, testing, error, waiting for you and sleeping.
 
 ## Why
 
