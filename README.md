@@ -1,4 +1,4 @@
-# critterline
+# critterline: a Claude Code status line with a pet
 
 **A fast Claude Code status line with a small animal that reacts to your chat.** See it move: **[critterline.tushar.cloud](https://critterline.tushar.cloud)**
 
@@ -8,9 +8,9 @@ On the left: context use, cost of this prompt and the session, your real plan li
 
 ## Why
 
-I was getting bored watching the screen while my agents worked. So I put a mascot in the status line that acts and reacts to what is going on: it goes "Hmm..." while Claude thinks, sniffs around during a search, cheers about a commit and falls asleep when nothing happens.
+I was getting bored watching the screen while my agents worked. So I put a mascot in the status line that acts and reacts to what is going on: it goes "Hmm..." while Claude thinks, sniffs around during a search, cheers about a commit and takes a nap in a new chat.
 
-Suggestions are welcome: [open an issue](https://github.com/Tusharmohanpuria/critterline/issues). I can't promise that I will keep working on this, but when I have time I will improve it.
+Suggestions are welcome: [open an issue](https://github.com/Tusharmohanpuria/critterline/issues). I can't promise updates, but when I have time I will improve it.
 
 ## Install
 
@@ -18,16 +18,16 @@ Suggestions are welcome: [open an issue](https://github.com/Tusharmohanpuria/cri
 curl -fsSL https://critterline.tushar.cloud/install.sh | bash
 ```
 
-On Windows run it in Git Bash. Then open a new terminal window and start Claude Code. Run it again to update.
+On Windows run it in Git Bash. If it ends with "One step left", do that step. Then open a new terminal window and start Claude Code. Run it again to update.
 
-It needs bash 4.3 or newer (on a Mac: `brew install bash`). The installer changes files for your user only: `~/.claude/statusline.sh`, `~/.claude/statusline-pets`, `~/bin/pet`, the `statusLine` setting, seven fonts and, on Windows, the font list of Windows Terminal. Files it replaces are copied to `~/.claude/backups` first.
+It needs bash 4.3 or newer (on a Mac: `brew install bash`). The installer changes files for your user only: `~/.claude/statusline.sh`, `~/.claude/statusline-pets`, `~/bin/pet`, the `statusLine` setting, seven fonts and, on Windows, the font list of Windows Terminal. Your old status line, `pet` command and settings are copied to `~/.claude/backups` first.
 
 ## Change the pet
 
 | In the chat | What it does |
 | --- | --- |
 | `! ~/bin/pet` | the next one (`back` for the one before) |
-| `! ~/bin/pet penguin` | `cat`, `panda`, `bunny`, `redpanda`, `penguin`, `capybara` or `otter` |
+| `! ~/bin/pet penguin` | `cat`, `panda`, `bunny`, `redpanda`, `penguin`, `capybara` or `otter` (the otter exists only as a picture) |
 | `! ~/bin/pet auto 10 cat panda` | changes by itself every 10 minutes, only these two |
 | `! ~/bin/pet blocks` / `pictures` | simple drawings for any terminal, or the real pictures |
 | `! ~/bin/pet off` | hides it, the numbers stay |
@@ -49,13 +49,13 @@ It needs bash 4.3 or newer (on a Mac: `brew install bash`). The installer change
 
 ## Fast and private
 
-- Pure bash. It starts `tail`, and `git` at most every 10 seconds; nothing keeps running between redraws. On a Windows laptop one redraw takes about 0.1 seconds, half of that Git Bash starting.
+- Pure bash. It starts `tail`, now and then a few small tools, and `git` at most every 10 seconds; nothing keeps running between redraws. On a Windows laptop one redraw takes about 0.1 seconds, half of that Git Bash starting. On a Linux server it took about 15 milliseconds.
 - It uses no tokens and sends nothing anywhere. The pet reads the end of the chat log on your own computer.
 - It saves a few small files in `~/.claude/statusline-state`, readable only by you, and only when a value changed.
 
 ## Pictures in the terminal
 
-The pets are colour fonts. They are tested in Windows Terminal 1.25. Other terminals start with the simple drawings; try `pet pictures` there.
+The pets are colour fonts. They are tested in Windows Terminal 1.25. Linux and macOS start with the simple drawings; try `~/bin/pet pictures` if your terminal shows colour fonts. The VS Code terminal always shows the drawings.
 
 ## Remove
 

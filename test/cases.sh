@@ -30,6 +30,9 @@ printf '* filter=x\377\n' > "$F/.gitattributes"; sleep 1; touch "$F/f"; run 'fil
 W=$T/repo3; git init -q "$W"; echo a > "$W/f"; git -C "$W" add f 2> /dev/null; git -C "$W" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -qm a; h=$(git -C "$W" rev-parse 'HEAD^{tree}'); rm -f "$W/.git/objects/${h:0:2}/${h:2}"
 git -C "$W" config core.repositoryformatversion 1; git -C "$W" config extensions.partialclone o; git -C "$W" config remote.o.promisor true; git -C "$W" config remote.o.url "$G"; git -C "$W" config remote.o.uploadpack "$T/hook"
 run 'repository that wants to fetch' "${x//$g/${g}3}" 200; [ ! -e "$T/ran" ] || { ((bad++)); rm "$T/ran"; echo 'BAD fetching started a program'; }
+L=$T/repo4; git init -q "$L"; echo '* filter=lfs' > "$L/.gitattributes"; echo a > "$L/f"; git -C "$L" add . 2> /dev/null; git -C "$L" config lfs.extension.x.clean "$T/hook"
+git config -f "$T/global" filter.lfs.clean "$T/hook"; export GIT_CONFIG_GLOBAL=$T/global GIT_CONFIG_NOSYSTEM=1; sleep 1; touch "$L/f"; run 'large files with a program of the repository' "${x//$g/${g}4}" 200; unset GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM
+[ ! -e "$T/ran" ] || { ((bad++)); rm "$T/ran"; echo 'BAD a large file setting started a program'; }
 printf '[broken\n' >> "$F/.git/config"; run 'broken settings' "${x//$g/${g}2}" 200
 cp "$T/o1" "$T/o"
 LC_ALL=C grep -q "$C1" "$T/o" && { ((bad++)); echo 'BAD a raw control character from git or the chat'; }; perl -pe 's/\x1b\[[0-9;]*m//g' "$T/o" | grep -q 'List it' || { ((bad++)); echo 'BAD the description is missing'; }

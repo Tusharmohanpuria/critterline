@@ -119,7 +119,7 @@ if [[ ! $at =~ ^[0-9]+$ ]] || ((NOW - at >= 10)); then
   while IFS= read -r -d '' x; do
     [ "$x" = end ] && { end=1; break; }
     IFS= read -r -d '' rest || break
-    [[ $x == local || $x == worktree ]] && [[ $rest == filter.* ]] && safe=
+    [[ $x == local || $x == worktree ]] && [[ $rest == filter.* || $rest == lfs.* ]] && safe=
   done < <(git -C "$DIR" config -z --show-scope --name-only --list 2>/dev/null && printf 'end\0')
   [ -n "$end" ] || safe=
   while read -r a x rest; do case $a in
