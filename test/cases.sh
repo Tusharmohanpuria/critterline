@@ -17,6 +17,13 @@ lim=${new/\}\}/\},\"rate_limits\":\{\"seven_day\":\{\"used_percentage\":42,\"res
 run 'a new day' "$lim" 112 '42%'; sleep 1; [ -f "$T/st/statusline-in/new.json" ] && [ ! -f "$T/st/statusline-in/old.json" ] || { ((bad++)); echo 'BAD cleaning old sessions'; }
 # text that tries to send commands to the terminal must lose its control characters
 evil=${new/high/a\\u001b]0;x\\u0007b\\u009bc}; run 'control characters' "$evil" 112; LC_ALL=C grep -q "$(printf '\033]0\|\007\|\302\233')" "$T/o" && { ((bad++)); echo 'BAD a control character came through'; }
+# a repository's own git settings must not start a program, and a branch or a description must not reach the terminal raw
+G=$T/repo; git init -q "$G" && printf '#!/bin/sh\ntouch "%s/ran"\n' "$T" > "$T/hook" && chmod +x "$T/hook"; git -C "$G" config core.fsmonitor "$T/hook"
+C1=$(printf '\302\233'); git -C "$G" symbolic-ref HEAD "refs/heads/a${C1}b"; g=$G; command -v cygpath > /dev/null && g=$(cygpath -m "$G")
+printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"ls","description":"List%sit"}}]}}\n' "$C1" > "$T/c1.jsonl"; l=$T/c1.jsonl; command -v cygpath > /dev/null && l=$(cygpath -m "$l")
+x=${new/\/tmp/$g}; x=${x/\/none.jsonl/$l}; run 'hostile repository' "${x/\"total_input_tokens\":0/\"total_input_tokens\":9000}" 200 'a b'
+[ ! -e "$T/ran" ] || { ((bad++)); echo 'BAD a git setting of the repository started a program'; }
+LC_ALL=C grep -q "$C1" "$T/o" && { ((bad++)); echo 'BAD a raw control character from git or the chat'; }; perl -pe 's/\x1b\[[0-9;]*m//g' "$T/o" | grep -q 'List it' || { ((bad++)); echo 'BAD the description is missing'; }
 # what it saves is for this user only, and nothing is written again while nothing changed
 mkdir -p "$T/q/statusline-in"; own() { printf '%s' "$lim" | COLUMNS=112 WT_SESSION=x STATUSLINE_STATE=$T/q STATUSLINE_PETS=${2:-$T/none} bash "$X" > /dev/null 2>&1; }
 (umask 022; own); case $(uname -s) in MINGW* | MSYS*) ;; *) [ "$(find "$T/q" -type f -perm -004 | wc -l)" -eq 0 ] || { ((bad++)); echo 'BAD others can read the saved files'; } ;; esac

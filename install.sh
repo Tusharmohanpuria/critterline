@@ -4,12 +4,12 @@
 # or, in a clone of the repository:  bash install.sh
 # It writes ~/.claude/statusline.sh, ~/.claude/statusline-pets, ~/bin/pet, the statusLine setting and 7 fonts, for your user only.
 # Files it replaces are copied to ~/.claude/backups first.
-main() {
+main() { # $1: this file, empty when it comes through a pipe
   set -e
   ((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 403)) || { echo "This needs bash 4.3 or newer. On a Mac: brew install bash, then run it with that bash."; exit 1; }
   local d=$HOME/.claude from= tmp= win= c l t f F a; local p=$d/statusline-pets b
   b=$d/backups/critterline-$(date +%Y%m%d-%H%M%S); case $(uname -s) in MINGW* | MSYS* | CYGWIN*) win=1 ;; esac
-  [ -n "${BASH_SOURCE[0]}" ] && from=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+  [ ! -f "$1" ] || from=$(cd "$(dirname "$1")" && pwd)
   if [ -z "$from" ] || [ ! -f "$from/pets/cat.txt" ]; then      # not in a clone: fetch the files
     tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT; from=$tmp; echo "Downloading critterline (about 9 MB)..."
     curl -fsSL https://codeload.github.com/Tusharmohanpuria/critterline/tar.gz/refs/heads/main | tar -xz -C "$tmp" --strip-components=1
@@ -50,4 +50,4 @@ END_PS
   fi
   echo "Installed. Open a new terminal window and start Claude Code. Replaced files are in $b"
 }
-main
+main "${BASH_SOURCE[0]:-}"

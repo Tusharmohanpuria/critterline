@@ -30,9 +30,11 @@ PICS=$PETS/$PET.txt; [ -z "$OLD" ] && [ "$TERM_PROGRAM" != vscode ] && [ -f "$PE
 LOG=; [ -f "$PICS" ] && [[ $IN =~ \"transcript_path\":\ *\"([^\"]+)\" ]] && LOG=${BASH_REMATCH[1]//\\\\/\\}
 [ -n "$LOG" ] && [ -f "$LOG" ] && exec 3< <(tail -c 24000 "$LOG" 2>/dev/null) || LOG=
 # Claude Code sends compact JSON. A quote inside a text is always escaped, so "key": can only match a real key.
+# text from outside must not send commands to the terminal: control characters become blanks, byte by byte in every locale
+clean() { local LC_ALL=C; REPLY=${1//[$'\001'-$'\037'$'\177']/ }; REPLY=${REPLY//$'\302'[$'\200'-$'\237']/ }; }
 str() { # $1 pattern up to a text value -> REPLY, the text without escapes and control characters
   REPLY=; [[ $IN =~ $1\"(([^\"\\]|\\.)*)\" ]] || return 0
-  REPLY=${BASH_REMATCH[1]}; [[ $REPLY == *\\* ]] && printf -v REPLY '%b' "${REPLY//\\\"/\"}"; REPLY=${REPLY//[[:cntrl:]]/ }; }
+  REPLY=${BASH_REMATCH[1]}; [[ $REPLY == *\\* ]] && printf -v REPLY '%b' "${REPLY//\\\"/\"}"; clean "$REPLY"; }
 num() { # $1 pattern up to a number -> REPLY, rounded; with $2 = 100 in hundredths
   REPLY=; [[ $IN =~ $1([0-9]+)(\.([0-9]+))?([eE]-)? ]] || return 0
   local a=${BASH_REMATCH[1]} f=${BASH_REMATCH[3]}000; [ -n "${BASH_REMATCH[4]}" ] && { REPLY=0; return 0; }
@@ -113,10 +115,10 @@ GIT=; CACHE="$ST/statusline-git/${DIR//[^A-Za-z0-9]/_}"; at=0
 if [[ ! $at =~ ^[0-9]+$ ]] || ((NOW - at >= 10)); then
   b= s=0 m=0 u=0 GIT=
   while read -r a x rest; do case $a in
-    '#') [ "$x" = branch.head ] && b=$rest ;;
+    '#') [ "$x" = branch.head ] && clean "$rest" && b=$REPLY ;;
     1 | 2 | u) [ "${x:0:1}" != . ] && ((s++)); [ "${x:1:1}" != . ] && ((m++)) ;;
     '?') ((u++)) ;; esac
-  done < <(git --no-optional-locks -C "$DIR" status --porcelain=v2 --branch 2>/dev/null)
+  done < <(git -c core.fsmonitor=false -c safe.bareRepository=explicit --no-optional-locks -C "$DIR" status --porcelain=v2 --branch 2>/dev/null)
   if [ -n "$b" ]; then GIT=$b; ((s)) && GIT+=" +$s"; ((m)) && GIT+=" ~$m"; ((u)) && GIT+=" ?$u"; fi
   put "$CACHE" "$NOW"$'\n'"$GIT"
 fi
@@ -240,7 +242,7 @@ A5=() A6=()                                                                     
 [ -n "$W7" ] && { level "$W7" 70 90; x=$REPLY; bar "$W7" $x 10; x="${LABEL}week$RESET $REPLY $x$W7%$RESET"
   [ -n "$R7" ] && left "$R7" && x+="$LABEL, $REPLY left$RESET"; A5+=("$x"); A6+=("${DAY[@]}"); }
 N6=${#A6[@]}
-[ -n "$doing" ] && { x=$doing; ((${#x} > 60)) && x="${x:0:57}..."; A6+=("${LABEL}now: $x$RESET"); }
+[ -n "$doing" ] && { clean "$doing"; x=$REPLY; ((${#x} > 60)) && x="${x:0:57}..."; A6+=("${LABEL}now: $x$RESET"); }
 
 shopt -s extglob
 fit() { # $1 width, $2 how many pieces must stay, pieces... -> REPLY, its width in LEN; fails if those don't fit
