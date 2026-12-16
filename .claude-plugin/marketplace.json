@@ -1,0 +1,11 @@
+{
+  "name": "critterline",
+  "owner": { "name": "Tusharmohanpuria" },
+  "plugins": [
+    {
+      "name": "pet-bar",
+      "source": "./plugins/pet-bar",
+      "description": "For the critterline status line: Ctrl+Up and Ctrl+Down change the pet, and the line under the prompt gets colours"
+    }
+  ]
+}

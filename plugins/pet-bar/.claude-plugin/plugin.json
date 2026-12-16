@@ -1,0 +1,26 @@
+{
+  "name": "pet-bar",
+  "version": "1.0.0",
+  "description": "Colours the line under the status line and switches the status line pet with two keys",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "nextPetKey": {
+      "type": "string",
+      "title": "Key for the next pet",
+      "description": "For example ctrl+up, alt+n, f6 or the pair ctrl+x n (a pair has to end in a letter). Empty turns the key off.",
+      "default": "ctrl+up"
+    },
+    "previousPetKey": {
+      "type": "string",
+      "title": "Key for the pet before",
+      "description": "For example ctrl+down, alt+b or f7. Empty turns the key off.",
+      "default": "ctrl+down"
+    }
+  },
+  "author": {
+    "name": "Tusharmohanpuria"
+  },
+  "homepage": "https://critterline.tushar.cloud",
+  "repository": "https://github.com/Tusharmohanpuria/critterline",
+  "license": "MIT"
+}
