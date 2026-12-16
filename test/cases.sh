@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 # cases.sh <statusline.sh> <pets folder>: odd input; every case must end 0, print 1 to 6 lines, no error text, no line wider than the window
 X=$1; P=$2; T=$(mktemp -d); U=$(printf '\342\226\216'); bad=0; n=0
 run() { # $1 name, $2 input, $3 columns, $4 text that must appear (optional)

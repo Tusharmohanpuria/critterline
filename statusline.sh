@@ -212,7 +212,7 @@ fi
 NBSP=$'\xc2\xa0'
 # pieces of the six lines, the most important first: what doesn't fit in the window is left out from the end
 NAME=${DIR##*[/\\]}; NAME=${NAME:-$DIR}
-A1=("${E}1m$CYAN[$MODEL]$RESET")                                                    # which Claude
+A1=("${E}1m${CYAN}[$MODEL]$RESET")                                                    # which Claude
 [ -n "$EFFORT" ] && A1+=("${LABEL}effort$RESET $PINK$EFFORT$RESET")
 [ -n "$SESSION" ] && A1+=("$BLUE$SESSION$RESET")
 ((SPENT >= 60000)) && left $((NOW + SPENT / 1000)) && A1+=("${LABEL}open for $REPLY$RESET")
