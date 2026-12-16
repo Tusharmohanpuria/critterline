@@ -113,15 +113,20 @@ else MONEY=("${LABEL}This prompt $YELLOW\$0.00$RESET" "${LABEL}session \$0.00$RE
 GIT=; CACHE="$ST/statusline-git/${DIR//[^A-Za-z0-9]/_}"; at=0
 [ -f "$CACHE" ] && { read -r at; read -r GIT; } < "$CACHE"
 if [[ ! $at =~ ^[0-9]+$ ]] || ((NOW - at >= 10)); then
-  b= s=0 m=0 u=0 GIT= safe=1
-  # a repository's own settings must not start a program: no file watcher, and with filters of its own only the branch is shown
-  while read -r x rest; do [[ $x == local || $x == worktree ]] && safe=; done \
-    < <(git -C "$DIR" config --show-scope --name-only --get-regexp '^filter\..*\.(clean|process)$' 2>/dev/null)
+  b= s=0 m=0 u=0 GIT= safe=1 end=
+  # a repository's own settings must not start a program: no file watcher, no fetching, and with filters
+  # of its own, or when the settings can't be read to the end, only the branch is shown
+  while IFS= read -r -d '' x; do
+    [ "$x" = end ] && { end=1; break; }
+    IFS= read -r -d '' rest || break
+    [[ $x == local || $x == worktree ]] && [[ $rest == filter.* ]] && safe=
+  done < <(git -C "$DIR" config -z --show-scope --name-only --list 2>/dev/null && printf 'end\0')
+  [ -n "$end" ] || safe=
   while read -r a x rest; do case $a in
     '#') [ "$x" = branch.head ] && clean "$rest" && b=$REPLY ;;
     1 | 2 | u) [ "${x:0:1}" != . ] && ((s++)); [ "${x:1:1}" != . ] && ((m++)) ;;
     '?') ((u++)) ;; esac
-  done < <(if [ -n "$safe" ]; then git -c core.fsmonitor=false -c safe.bareRepository=explicit --no-optional-locks -C "$DIR" status --porcelain=v2 --branch --ignore-submodules=dirty
+  done < <(if [ -n "$safe" ]; then GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL=none git -c core.fsmonitor=false -c safe.bareRepository=explicit --no-optional-locks -C "$DIR" status --porcelain=v2 --branch --ignore-submodules=dirty
     else echo "# branch.head $(git -C "$DIR" symbolic-ref --short HEAD)"; fi 2>/dev/null)
   if [ -n "$b" ]; then GIT=$b; ((s)) && GIT+=" +$s"; ((m)) && GIT+=" ~$m"; ((u)) && GIT+=" ?$u"; fi
   put "$CACHE" "$NOW"$'\n'"$GIT"

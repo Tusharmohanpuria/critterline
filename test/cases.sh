@@ -25,7 +25,13 @@ printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bas
 x=${new/\/tmp/$g}; x=${x/\/none.jsonl/$l}; run 'hostile repository' "${x/\"total_input_tokens\":0/\"total_input_tokens\":9000}" 200 'a b'
 [ ! -e "$T/ran" ] || { ((bad++)); echo 'BAD a git setting of the repository started a program'; }
 git -C "$G" config --unset core.fsmonitor; echo '* filter=x' > "$G/.gitattributes"; echo a > "$G/f"; git -C "$G" add f .gitattributes 2> /dev/null; git -C "$G" config filter.x.clean "$T/hook"; sleep 1; touch "$G/f"
-rm -rf "$T/st/statusline-git"; cp "$T/o" "$T/o1"; run 'repository with a filter' "$x" 200 'a b'; [ ! -e "$T/ran" ] || { ((bad++)); echo 'BAD a filter of the repository started a program'; }; cp "$T/o1" "$T/o"
+rm -rf "$T/st/statusline-git"; cp "$T/o" "$T/o1"; run 'repository with a filter' "$x" 200 'a b'; [ ! -e "$T/ran" ] || { ((bad++)); echo 'BAD a filter of the repository started a program'; }; F=$T/repo2; git init -q "$F"; echo '* filter=x' > "$F/.gitattributes"; echo a > "$F/f"; git -C "$F" add . 2> /dev/null; printf '[filter "x\377"]\n\tclean = %s\n' "$T/hook" >> "$F/.git/config"
+printf '* filter=x\377\n' > "$F/.gitattributes"; sleep 1; touch "$F/f"; run 'filter with an odd name' "${x//$g/${g}2}" 200; [ ! -e "$T/ran" ] || { ((bad++)); rm "$T/ran"; echo 'BAD a filter with an odd name started a program'; }
+W=$T/repo3; git init -q "$W"; echo a > "$W/f"; git -C "$W" add f 2> /dev/null; git -C "$W" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -qm a; h=$(git -C "$W" rev-parse 'HEAD^{tree}'); rm -f "$W/.git/objects/${h:0:2}/${h:2}"
+git -C "$W" config core.repositoryformatversion 1; git -C "$W" config extensions.partialclone o; git -C "$W" config remote.o.promisor true; git -C "$W" config remote.o.url "$G"; git -C "$W" config remote.o.uploadpack "$T/hook"
+run 'repository that wants to fetch' "${x//$g/${g}3}" 200; [ ! -e "$T/ran" ] || { ((bad++)); rm "$T/ran"; echo 'BAD fetching started a program'; }
+printf '[broken\n' >> "$F/.git/config"; run 'broken settings' "${x//$g/${g}2}" 200
+cp "$T/o1" "$T/o"
 LC_ALL=C grep -q "$C1" "$T/o" && { ((bad++)); echo 'BAD a raw control character from git or the chat'; }; perl -pe 's/\x1b\[[0-9;]*m//g' "$T/o" | grep -q 'List it' || { ((bad++)); echo 'BAD the description is missing'; }
 # what it saves is for this user only, and nothing is written again while nothing changed
 mkdir -p "$T/q/statusline-in"; own() { printf '%s' "$lim" | COLUMNS=112 WT_SESSION=x STATUSLINE_STATE=$T/q STATUSLINE_PETS=${2:-$T/none} bash "$X" > /dev/null 2>&1; }
