@@ -11,13 +11,13 @@ main() { # $1: this file, empty when it comes through a pipe
   b=$d/backups/critterline-$(date +%Y%m%d-%H%M%S); case $(uname -s) in MINGW* | MSYS* | CYGWIN*) win=1 ;; esac
   [ ! -f "$1" ] || from=$(cd "$(dirname "$1")" && pwd)
   if [ -z "$from" ] || [ ! -f "$from/pets/cat.txt" ]; then      # not in a clone: fetch the files
-    tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT; from=$tmp; echo "Downloading critterline (about 9 MB)..."
+    tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT; from=$tmp; echo "Downloading critterline (about 12 MB)..."
     curl -fsSL https://codeload.github.com/Tusharmohanpuria/critterline/tar.gz/refs/heads/main | tar -xz -C "$tmp" --strip-components=1
   fi
-  mkdir -p "$b" "$p/real" "$d/statusline-state/statusline-in" "$HOME/bin"
+  mkdir -p "$b" "$p/real" "$p/images" "$d/statusline-state/statusline-in" "$HOME/bin"
   for f in "$d/statusline.sh" "$d/settings.json" "$HOME/bin/pet"; do [ ! -f "$f" ] || cp "$f" "$b/"; done
   cp "$from/statusline.sh" "$d/statusline.sh"; cp "$from/pet" "$HOME/bin/pet"; chmod +x "$d/statusline.sh" "$HOME/bin/pet"
-  cp "$from"/pets/*.txt "$p/"; cp "$from"/pets/real/*.txt "$p/real/"; [ -f "$p/current" ] || echo cat > "$p/current"
+  cp "$from"/pets/*.txt "$p/"; cp "$from"/pets/real/*.txt "$p/real/"; cp "$from"/pets/images/*.png "$p/images/"; [ -f "$p/current" ] || echo cat > "$p/current"
 
   # the statusLine setting; on Windows `source` saves starting a second shell
   c='~/.claude/statusline.sh'; [ -z "$win" ] || c="source $c"
