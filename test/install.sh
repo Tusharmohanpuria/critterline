@@ -22,9 +22,9 @@ for s in none empty '{}' '{"model":"opus"}' '{"statusLine":null,"model":"opus","
 done; done; PATH=$P0
 # Windows Terminal: the fonts of the pets get into its settings, whatever is there already
 if command -v powershell.exe > /dev/null && command -v cygpath > /dev/null; then
-  { echo '$list = "StatusPet4 Cat", "StatusPet4 Panda"; $env:PET_BACKUP = $env:TB'; sed -n '/^if (Test-Path \$wt)/,/^foreach/p' "$R/install.sh" | sed '$d'; } > "$T/wt"; n=0; f='"face":"CascadiaMono,StatusPet4Cat,StatusPet4Panda"'
+  { echo '$list = "StatusPet4 Cat", "StatusPet4 Panda"; $env:PET_BACKUP = $env:TB'; sed -n '/^if (\$env:PET_OK -and (Test-Path \$wt))/,/^foreach/p' "$R/install.sh" | sed '$d'; } > "$T/wt"; n=0; f='"face":"CascadiaMono,StatusPet4Cat,StatusPet4Panda"'
   while IFS='|' read -r from want; do ((n++)); printf '%s' "$from" > "$T/wt.json"
-    for i in 1 2; do { echo '$wt = $env:TW'; cat "$T/wt"; } > "$T/wt.ps1"; TB=$(cygpath -w "$T") TW=$(cygpath -w "$T/wt.json") powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$T/wt.ps1")" > "$T/out" 2>&1 || no "Windows Terminal $n: rc $?"; done
+    for i in 1 2; do { echo '$wt = $env:TW'; cat "$T/wt"; } > "$T/wt.ps1"; PET_OK=1 TB=$(cygpath -w "$T") TW=$(cygpath -w "$T/wt.json") powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$T/wt.ps1")" > "$T/out" 2>&1 || no "Windows Terminal $n: rc $?"; done
     [ "$(tr -d ' \r\n' < "$T/wt.json")" = "${want//FACE/$f}" ] || { no "Windows Terminal $n: $(cat "$T/wt.json")"; cat "$T/out"; }
   done <<'END'
 {"profiles":{"defaults":{},"list":[{"a":{"b":1}}]}}|{"profiles":{"defaults":{"font":{FACE}},"list":[{"a":{"b":1}}]}}
@@ -36,18 +36,46 @@ if command -v powershell.exe > /dev/null && command -v cygpath > /dev/null; then
 {"profiles":{"defaults":{"font":{"face":"Hack, StatusPet3 Cat, StatusPet3 Redpanda"}}}}|{"profiles":{"defaults":{"font":{"face":"Hack,StatusPet4Cat,StatusPet4Panda"}}}}
 {"profiles":{"defaults":{"fontFace":"Hack"}}}|{"profiles":{"defaults":{"fontFace":"Hack"}}}
 END
+  # while a font is missing, these settings wait, so that the list is complete
+  echo '{"profiles":{"defaults":{}}}' > "$T/wt.json"; PET_OK= TB=$(cygpath -w "$T") TW=$(cygpath -w "$T/wt.json") powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$T/wt.ps1")" > "$T/out" 2>&1; [ "$(cat "$T/wt.json")" = '{"profiles":{"defaults":{}}}' ] || no "Windows Terminal without a font: $(cat "$T/wt.json")"
   # every font is registered; and when Windows refuses, the installer says so and the pet is a simple drawing
   n=$(powershell.exe -NoProfile -Command "@((Get-ItemProperty 'HKCU:\Software\\${PET_TEST_KEY:-Microsoft\Windows NT\CurrentVersion\Fonts}').PSObject.Properties | Where-Object { \$_.Name -like 'StatusPet4 *' -and (Test-Path \$_.Value) }).Count" | tr -d '\r')
   [ "$n" = 7 ] || no "fonts registered: $n"
   mkdir -p "$T/nops"; printf '#!/bin/sh\nexit 1\n' > "$T/nops/powershell.exe"; chmod +x "$T/nops/powershell.exe"; p=$HOME/.claude/statusline-pets
   ! PATH=$T/nops:$PATH bash "$R/install.sh" > "$T/out" 2>&1 && grep -q 'did not take the fonts' "$T/out" && ! grep -q '^Installed' "$T/out" && [ ! -f "$p/pictures" ] || { no "refused fonts"; cat "$T/out"; }
   bash "$R/install.sh" > "$T/out" 2>&1 && [ "$(cat "$p/pictures")" = tested ] || no "no pictures after the second try"
+  # a font that a window holds open is replaced all the same; one that cannot be moved either keeps its place, and the installer does not say that it worked
+  F=$(cygpath "$LOCALAPPDATA")/Microsoft/Windows/Fonts; f=$F/StatusPet4-cat.ttf
+  # an older version in its place, which on a test machine Windows loads too, as it does on the computer of a user
+  hold() { mv "$f" "$F/../cat.$RANDOM" && { cat "$R/fonts/StatusPet4-cat.ttf"; echo old; } > "$f" || no "no older font"; rm -f "$T/held" "$T/go"
+    HELD=$(cygpath -w "$T/held") GO=$(cygpath -w "$T/go") FONT=$(cygpath -w "$f") powershell.exe -NoProfile -Command "\$ErrorActionPreference = 'Stop'; if (\$env:CI) { Add-Type -Namespace W -Name F -MemberDefinition '[DllImport(\"gdi32.dll\",CharSet=CharSet.Unicode)]public static extern int AddFontResourceW(string f);'; if ([W.F]::AddFontResourceW(\$env:FONT) -lt 1) { throw 'not loaded' } }; \$s = [IO.File]::Open(\$env:FONT, 'Open', 'Read', '$1'); New-Item \$env:HELD | Out-Null; for (\$i = 0; \$i -lt 600 -and -not (Test-Path \$env:GO); \$i++) { Start-Sleep -Milliseconds 200 }; \$s.Close()" & 
+    for i in {1..100}; do [ -f "$T/held" ] && return; sleep 0.2; done; no "the font is not held"; }
+  hold 'Read, Delete'; ! cp "$R/fonts/StatusPet4-cat.ttf" "$f" 2> /dev/null || no "the font was not in use"
+  bash "$R/install.sh" > "$T/out" 2>&1 && grep -q '^Installed' "$T/out" && cmp -s "$R/fonts/StatusPet4-cat.ttf" "$f" || { no "a font in use"; cat "$T/out"; }; : > "$T/go"; wait
+  # Windows had the old one loaded twice or more; now it has the new one, once
+  if [ -n "$CI" ]; then n=$(FONT=$(cygpath -w "$f") powershell.exe -NoProfile -Command "Add-Type -Namespace W -Name F -MemberDefinition '[DllImport(\"gdi32.dll\",CharSet=CharSet.Unicode)]public static extern int AddFontResourceW(string f); [DllImport(\"gdi32.dll\",CharSet=CharSet.Unicode)]public static extern bool RemoveFontResourceW(string f);'; \$n = 0; while (\$n -lt 9 -and [W.F]::RemoveFontResourceW(\$env:FONT)) { \$n++ }; [void][W.F]::AddFontResourceW(\$env:FONT); \$n" | tr -d '\r'); [ "$n" = 1 ] || no "the new font is loaded $n times"; fi
+  [ ! -f "$p/fonts-new" ] || no "a loaded font still waits"; mv "$f" "$F/../cat.$RANDOM"; echo other > "$f"; PATH=$T/nops:$PATH bash "$R/install.sh" > "$T/out" 2>&1; grep -q StatusPet4-cat.ttf "$p/fonts-new" || no "a font that Windows did not load is forgotten"
+  bash "$R/install.sh" > "$T/out" 2>&1 && [ ! -f "$p/fonts-new" ] || no "the font is not loaded by the next run"
+  hold Read; ! bash "$R/install.sh" > "$T/out" 2>&1 && grep -q 'StatusPet4-cat.ttf could not be replaced' "$T/out" && ! grep -q '^Installed' "$T/out" && [ -s "$f" ] && [ ! -f "$p/pictures" ] || { no "a font that stays"; cat "$T/out"; }; : > "$T/go"; wait
+  bash "$R/install.sh" > "$T/out" 2>&1 && cmp -s "$R/fonts/StatusPet4-cat.ttf" "$f" && [ "$(ls -d "$HOME"/.claude/backups/critterline-*/fonts | wc -l)" -le 1 ] && [ -f "$p/pictures" ] || { no "the font after its window is closed"; cat "$T/out"; }
 fi
 # the plugin with the keys: installed once, then only updated; not when there is one already; and a command to type when it fails
 k=$HOME/.claude/statusline-pets/keys; plug() { : > "$T/claude"; bash "$R/install.sh" > "$T/out" 2>&1 || no "plugin: rc $?"; [ "$(tr '\n' ';' < "$T/claude")" = "$1" ] || no "plugin: $(cat "$T/claude")"; }
 rm -f "$k"; plug 'plugin list;plugin marketplace add Tusharmohanpuria/critterline;plugin install pet-bar@critterline;'; [ -f "$k" ] || no "plugin: not noted"
 plug 'plugin marketplace update critterline;plugin update pet-bar@critterline;'; rm "$k"; echo '  pet-bar@mine' > "$T/plugins"; plug 'plugin list;'; rm "$k" "$T/plugins"; : > "$T/fail"
 plug 'plugin list;plugin marketplace add Tusharmohanpuria/critterline;'; grep -q 'did not install. Type this' "$T/out" && grep -q '^Installed' "$T/out" && [ ! -f "$k" ] || no "plugin: no advice"; rm "$T/fail"
+# claude is not in the PATH of the installer, as with an alias: it is found in its usual folders, and without one there is a command to type
+Q=$PATH; N=; IFS=:; for x in $PATH; do [ -x "$x/claude" ] || N=$N:$x; done; unset IFS; N=${N#:}
+for x in .local/bin .claude/local; do mkdir -p "$HOME/$x"; cp "$T/cl/claude" "$HOME/$x/claude"; rm -f "$k"; PATH=$N; plug 'plugin list;plugin marketplace add Tusharmohanpuria/critterline;plugin install pet-bar@critterline;'; PATH=$Q; [ -f "$k" ] || no "plugin: claude in $x"; rm "$HOME/$x/claude"; done
+rm -f "$k"; if [ ! -x /opt/homebrew/bin/claude ] && [ ! -x /usr/local/bin/claude ]; then PATH=$N; plug ''; PATH=$Q; grep -q 'type this in Claude Code: /plugin install' "$T/out" || no "plugin: no advice without claude"; fi
+# pet without its folder: in ~/bin when that is in the PATH, else through ~/.local/bin, and never over another program called pet
+l=$HOME/.local/bin/pet; says() { bash "$R/install.sh" > "$T/out" 2>&1 || no "pet in the PATH: rc $?"; grep -qF "To choose a pet: $1 penguin" "$T/out" || { no "pet in the PATH: not $1"; grep choose "$T/out"; }; }
+rm -f "$l"; says '~/bin/pet'; [ ! -e "$l" ] || no "pet linked into a folder outside the PATH"
+PATH=$HOME/bin:$Q; says pet; [ ! -e "$l" ] || no "pet linked without need"
+if ! command -v cygpath > /dev/null; then PATH=$HOME/.local/bin:$Q; says pet; [ "$(PATH=$HOME/.local/bin:$Q pet cat)" = "Pet: cat" ] || no "pet through ~/.local/bin"; says pet
+  rm "$l"; echo mine > "$l"; says '~/bin/pet'; [ "$(cat "$l")" = mine ] || no "another program called pet is gone"; rm "$l"
+  mkdir -p "$T/other"; printf '#!/bin/sh\necho mine\n' > "$T/other/pet"; chmod +x "$T/other/pet"; PATH=$HOME/.local/bin:$Q:$T/other; says '~/bin/pet'; [ ! -e "$l" ] && [ "$(pet)" = mine ] || no "pet answers for another program"
+  PATH=$T/other:$HOME/bin:$Q; says '~/bin/pet'; fi; PATH=$Q
 echo panda > "$HOME/.claude/statusline-pets/current"; a=$(j); bash "$R/install.sh" > "$T/out" 2>&1 || no "second run: rc $?"
 [ "$a" = "$(j)" ] || no "the second run changed the settings"; [ "$("$HOME/bin/pet" back)" = "Pet: cat" ] || no "an update lost the chosen pet"
 [ "$("$HOME/bin/pet" capybara)" = "Pet: capybara" ] || no "pet capybara"
@@ -80,6 +108,10 @@ none|{KEYDEFAULTPETS"}
 {"files.exclude": {"**/*.pyc": true, "a\"/*": 1}, "b": 2}|{KEYDEFAULTPETS","files.exclude":{"**/*.pyc":true,"a\"/*":1},"b":2}
 {"files.exclude": {"**/*.pyc": true} /* "x" */}|!{"files.exclude":{"**/*.pyc":true}/*"x"*/}
 END
+# VS Code Insiders has a folder of its own; what happens to one of the two says nothing about the other
+mkdir -p "$c/Code - Insiders/User"; echo '[1]' > "$e"; echo '{"b": 2}' > "$c/Code - Insiders/User/settings.json"; bash "$R/install.sh" > "$T/out" 2>&1 || no "Insiders: rc $?"
+grep -q "StatusPet4 Cat" "$c/Code - Insiders/User/settings.json" && [ -f "$p/vscode-insiders" ] && [ ! -f "$p/vscode" ] || no "VS Code Insiders"
+b=$(ls -d "$HOME"/.claude/backups/critterline-*/ | tail -1); [ "$(cat "${b}vscode-settings-Insiders.json")" = '{"b": 2}' ] || no "no copy of the settings of Insiders"; rm -rf "$c/Code - Insiders"
 # a profile of VS Code has settings of its own: each gets the fonts, and one that stays as it is keeps the drawings everywhere
 rm -rf "$c/Code"; mkdir -p "$c/Code/User/profiles/-7f84" "$c/Code/User/profiles/empty"; echo '{"editor.fontFamily": "Hack"}' | tee "$e" > "$c/Code/User/profiles/-7f84/settings.json"
 bash "$R/install.sh" > "$T/out" 2>&1 || no "profiles: rc $?"; [ "$(grep -l "StatusPet4 Cat" "$e" "$c"/Code/User/profiles/*/settings.json | wc -l)" -eq 2 ] && [ -f "$p/vscode" ] && [ ! -e "$c/Code/User/profiles/empty/settings.json" ] || no "the settings of a profile"

@@ -35,8 +35,11 @@ IMG=; if [ -n "$REAL" ] && [ -z "$WIN$TMUX$STY$ZELLIJ$SSH_CONNECTION" ] && [ -f 
   ghostty:xterm-ghostty) IMG=1 ;;
   iTerm.app:*) [[ $TERM_PROGRAM_VERSION =~ ^([0-9]{1,3})\.([0-9]{1,2})(\.([0-9]{1,2}))? ]] && ((BASH_REMATCH[1] * 10000 + 10#${BASH_REMATCH[2]} * 100 + 10#0${BASH_REMATCH[4]} >= 30703)) && IMG=1 ;;      # 3.7.3 repaired the placeholders
   :xterm-kitty | kitty:xterm-kitty) [ -n "$KITTY_WINDOW_ID" ] && type -P kitten > /dev/null && IMG=1 ;; esac; fi
-# VS Code shows the fonts after the installer has put them into its settings; then the file "vscode" is there. Cursor and others also say vscode, but have their own settings
-CODE=; if [ "$TERM_PROGRAM" = vscode ] && [ -f "$PETS/vscode" ] && [ -z "$SSH_CONNECTION" ]; then case $VSCODE_GIT_ASKPASS_NODE in *"/Visual Studio Code.app/"* | *[\\/]"Microsoft VS Code"[\\/]* | */share/code/code) CODE=1 OLD= ;; esac; fi
+# VS Code shows the fonts after the installer has put them into its settings; then the file "vscode" is there, or "vscode-insiders". Cursor and others also say vscode, but have their own settings
+CODE=; if [ "$TERM_PROGRAM" = vscode ] && [ -z "$SSH_CONNECTION" ]; then case $VSCODE_GIT_ASKPASS_NODE in
+  *"/Visual Studio Code.app/"* | *[\\/]"Microsoft VS Code"[\\/]* | */share/code/code) CODE=vscode ;;
+  *"/Visual Studio Code - Insiders.app/"* | *[\\/]"Microsoft VS Code Insiders"[\\/]* | */share/code-insiders/code-insiders) CODE=vscode-insiders ;; esac
+  if [ -n "$CODE" ] && [ -f "$PETS/$CODE" ]; then OLD=; else CODE=; fi; fi
 if [ -n "$IMG$CODE" ]; then :
 elif [ "$REAL" = tested ] && [ -n "$WIN" ]; then
   if [ -n "$TERM_PROGRAM$ALACRITTY_WINDOW_ID$TERMINAL_EMULATOR$ConEmuPID" ]; then REAL=
@@ -200,6 +203,8 @@ read_chat() {
   # the last line with a time: as long as it is the same one, the number of tasks is the same as well
   [ "$bg" = 1 ] && for ((i = ${#lines[@]} - 1; i >= 0; i--)); do [[ ${lines[i]} =~ \"timestamp\":\"([0-9TZ:.-]+)\" ]] && { last=${#lines[i]}:${BASH_REMATCH[1]}; break; }; done
   for ((i = ${#lines[@]} - 1; i >= 0; i--)); do line=${lines[i]}
+    # copies of earlier steps, which newer versions of Claude Code write down too; the first line can be the end of one
+    [[ $line == '{"type":"api-request'* ]] || { ((i == 0)) && [[ $line != "{"* && $line == *'"type":"tool_'* ]]; } && continue
     if [[ $line == *'"type":"tool_use"'* ]]; then
       [ -n "$state" ] && [ "$state" != work ] && break
       [ -z "$state" ] && { state=work

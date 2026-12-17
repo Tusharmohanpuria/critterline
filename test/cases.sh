@@ -69,6 +69,50 @@ grep -rq '^1 2 ' "$T" --include=b || { ((bad++)); echo 'BAD the number of tasks 
 log "$b1" "$a2" "$(at 1)" "$(fin a2)" "$(at 2)"; run 'one ended' "$done" 112 '1 still running'; log "$b1" "$a2" "$(at 1)" "$(fin a2)" "$(fin b1)" "$(at 3)"; run 'both ended' "$done" 112 'Done!'
 log "$b1" '{"toolUseResult":{"message":"Successfully stopped task: b1 (sleep)"}}' "$end"; run 'a stopped task' "$done" 112 'Done!'; log "$end"; run 'no tasks' "$done" 112 'Done!'
 log '{"text":"the word \\"backgroundTaskId\\":\\"b9\\" in a chat"}' "$end"; run 'only words about a task' "$done" 112 'Done!'; log "$end"
+# every mood: what Claude does or the user wrote -> the words, and that picture
+Q=$P; P=$T/moods; cp -r "$Q" "$P"; echo on > "$P/pictures"; echo cat > "$P/current"
+mood() { # $1 number of the mood, $2 words, $3 input, lines of the chat...
+  local m=$1 say=$2 in=$3 x; shift 3; log "$@"; WT_SESSION=x run "mood $m $say" "$in" 112 "$say"; mapfile -t -s $((m * 7 + 2)) -n 1 x < "$P/real/cat.txt"; x=${x[0]%$'\r'}; LC_ALL=C grep -qF -- "${x// /$'\xc2\xa0'}" "$T/o" || { ((bad++)); echo "BAD mood $m $say: another picture"; }; }
+use() { echo '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t","name":"'"$1"'","input":{"command":"'"$2"'","description":"x"}}],"stop_reason":"tool_use"}}'; }
+ok='{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t","content":"x"}]}}' ask='{"type":"user","message":{"role":"user","content":"x"}}'
+mood 0 Hmm... "$done" "$end" "$ask"; mood 20 Sleeping... "${done/9000/0}" ''
+while IFS='|' read -r m say tool cmd; do mood "$m" "$say" "$done" "$ask" "$(use "$tool" "$cmd")"; done <<'END'
+1|Running...|Bash|ls -la
+1|Working...|SomethingNew|
+2|Testing...|Bash|pytest -q
+3|Building...|Bash|npm run build
+4|Saved it!|Bash|git add -A && git commit -m x
+5|Shipping it!|Bash|git commit -m x; git push
+6|Calling the server|PowerShell|curl https://example.com
+7|Reading...|Read|
+8|Sniffing around...|Grep|
+9|Writing...|Edit|
+10|Calling helpers|Agent|
+11|Exploring...|WebSearch|
+11|Exploring...|mcp__browser__click|
+12|Planning...|TaskCreate|
+13|Waiting...|Monitor|
+14|I need you!|AskUserQuestion|
+END
+mood 15 'Oops, trying again' "$done" "$ask" "$(use Bash ls)" "${ok/\"type\":\"tool_result\"/\"type\":\"tool_result\",\"is_error\":true}"; mood 1 Running... "$done" "$ask" "$(use Bash ls)" "$ok"
+mood 13 '1 still running' "$done" "$b1" "$end"; mood 16 Done! "$done" "$end"
+while IFS='|' read -r m say said; do mood "$m" "$say" "$done" "$end" '{"type":"last-prompt","lastPrompt":"'"$said"'"}'; done <<'END'
+17|Yay! <3|Thanks, that is great
+18|Sorry! better now?|It is still not right
+19|Hello!|Hi there
+20|Good night, zzz|I am going to sleep
+16|Done!|List the files
+END
+mood 22 'So full... new session?' "${done/9000/190000}" "$end"
+x=${done/\"session_id\":\"b\"/\"session_id\":\"m\",\"cost\":{\"total_cost_usd\":1\}}; mood 0 Hmm... "$x" "$end" "$ask"; mood 21 'That was pricey!' "${x/usd\":1/usd\":9}" "$end"
+x=${done%\}},\"rate_limits\":{\"five_hour\":{\"used_percentage\":5,\"resets_at\":$(($(date +%s) + 9000))\},\"seven_day\":{\"used_percentage\":0,\"resets_at\":$(($(date +%s) + 300000))\}\}\}
+ST=$T/over; mood 16 Done! "$x" "$end"; mood 23 "Over today's share" "${x/day\":\{\"used_percentage\":0/day\":\{\"used_percentage\":60}" "$end"; ST=
+# copies of earlier steps in the chat are not what Claude does now, also when only the end of one is read
+copy='{"type":"api-request-blob","message":{"role":"assistant","content":[{"type":"tool_use","id":"t","name":"Bash","input":{"command":"pytest"}}]}}'
+mood 0 Hmm... "$done" "$ask" "$copy"; mood 7 Reading... "$done" "$ask" "$(use Read)" "$copy"; mood 16 Done! "$done" "$end" "$copy"
+printf -v x '%40000s' ''; mood 0 Hmm... "$done" "$ask" "${copy/\"message\"/\"a\":\"$x\",\"message\"}"; P=$Q
+for x in cat panda bunny redpanda penguin capybara otter; do for f in "$P/$x.txt" "$P/real/$x.txt" "$P/real/code/$x.txt"; do [ -f "$f" ] || continue      # the otter has no simple drawing
+  l=$(awk '{ m = m $0 "\n" } NR % 7 == 0 { if (!seen[m]++) n++; m = "" } END { print n }' "$f"); [ "$l" = 24 ] || { ((bad++)); echo "BAD ${f#"$P/"}: $l different moods"; }; done; done
 Q=$P; P=$T/p; cp -r "$Q" "$P"; for v in 'auto' 'auto 0 cat' 'auto x cat panda' 'auto 5 cat panda' 'auto 5 nosuch' 'dragon' '' 'off' 'cat'; do echo "$v" > "$P/current"; run "current='$v'" "$new" 112; done
 for a in cat panda bunny redpanda penguin capybara otter; do echo $a > "$P/current"; : > "$P/pictures"; run "$a pictures" "$new" 112 'Sleeping...'; rm "$P/pictures"; run "$a blocks" "$new" 112 'Sleeping...'; done
 # "tested" in the file shows the real pictures only in terminals that passed the test; an empty file shows them everywhere
@@ -118,6 +162,8 @@ letters() { LC_ALL=C grep -q $'\xf3\xb2[\x80-\x97]' "$T/o" && echo -n quick; LC_
 shows real TERM_PROGRAM=vscode "$N=/usr/share/code/code"; [ "$(letters)" = strong ] || { ((bad++)); echo "BAD letters in VS Code: $(letters)"; }
 : > "$P/pictures"; shows real WT_SESSION=x; [ "$(letters)" = quick ] || { ((bad++)); echo "BAD letters outside VS Code: $(letters)"; }; echo tested > "$P/pictures"
 : > "$P/pictures"; shows real TERM_PROGRAM=WezTerm WT_SESSION=x; [ "$(letters)" = strong ] || { ((bad++)); echo "BAD letters in WezTerm: $(letters)"; }; echo tested > "$P/pictures"
+I='C:\Users\me\AppData\Local\Programs\Microsoft VS Code Insiders\Code - Insiders.exe'; shows drawn TERM_PROGRAM=vscode "$N=$I"; mv "$P/vscode" "$P/vscode-insiders"; shows drawn TERM_PROGRAM=vscode "$N=/usr/share/code/code"
+for v in "$I" /usr/share/code-insiders/code-insiders '/Applications/Visual Studio Code - Insiders.app/Contents/Frameworks/Code - Insiders Helper (Plugin).app/Contents/MacOS/Code - Insiders Helper (Plugin)'; do shows real TERM_PROGRAM=vscode "$N=$v"; [ "$(letters)" = strong ] || { ((bad++)); echo "BAD letters in Insiders"; }; done; mv "$P/vscode-insiders" "$P/vscode"
 for x in cat panda bunny redpanda penguin capybara otter; do [ "$(wc -l < "$P/real/$x.txt")" = "$(wc -l < "$P/real/code/$x.txt")" ] && [ "$(wc -m < "$P/real/$x.txt")" = "$(wc -m < "$P/real/code/$x.txt")" ] || { ((bad++)); echo "BAD the two texts of $x differ"; }; done
 shows drawn TERM_PROGRAM=vscode "$N=/usr/share/code/code" SSH_CONNECTION=x; rm "$P/pictures"; shows drawn TERM_PROGRAM=vscode "$N=/usr/share/code/code"; rm "$P/vscode"
 rm -rf "$P"; run 'no pets folder' "$new" 112; P=$Q; : > "$T/file"; ST=$T/file run 'state folder cannot be made' "$full" 112
