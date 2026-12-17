@@ -48,6 +48,8 @@ elif [ "$REAL" = tested ]; then
   case $TERM_PROGRAM in Apple_Terminal | kgx) ;; WezTerm) [[ $OSTYPE == linux* ]] || REAL= ;; '' | tmux) [[ $OSTYPE == linux* && -n $VTE_VERSION$ALACRITTY_WINDOW_ID$KONSOLE_VERSION ]] || REAL= ;; *) REAL= ;; esac
   [ -z "$KITTY_WINDOW_ID" ] && [[ ${KONSOLE_VERSION:-251200} =~ ^[0-9]{6}$ ]] && ((10#${KONSOLE_VERSION:-251200} >= 251200)) || REAL=; fi
 PICS=$PETS/$PET.txt; [ -z "$OLD" ] && [ "$TERM_PROGRAM${CODE:+-}" != vscode ] && [ -n "$REAL" ] && [ ! -f "$PETS/blocks-$WT_SESSION" ] && [ -f "$PETS/real/$PET.txt" ] && PICS=$PETS/real/$PET.txt      # real pictures need the StatusPet fonts
+# VS Code and WezTerm show the background where a tile ends between two pixels: the same pictures from letters with stronger edges, which cost more to draw
+[[ -z $CODE && $TERM_PROGRAM != WezTerm || $PICS != */real/* ]] || [ ! -f "$PETS/real/code/$PET.txt" ] || PICS=$PETS/real/code/$PET.txt
 [[ $PICS == */real/* ]] || IMG=
 [ "$PET" = off ] || [ -f "$PICS" ] || PICS=$PETS/cat.txt
 LOG=; [ -f "$PICS" ] && [[ $IN =~ \"transcript_path\":\ *\"([^\"]+)\" ]] && LOG=${BASH_REMATCH[1]//\\\\/\\}
@@ -358,8 +360,7 @@ for i in 0 1 2 3 4 5; do
 if ((ROW == 1)); then T+=("") W+=(0); T[0]+=${PAD:W + ${#SAY} + 4}$CATC\"$SAY\"$RESET$NBSP$NBSP W[0]=$at
 else   # a label like the ones on the sticker sheets: dark brown on cream, round ends, centred below the picture
   x='2;253;231;196' p='2;58;34;24'; [ "$TERM_PROGRAM" != Apple_Terminal ] || x='5;223' p='5;235'      # the Mac's Terminal knows only 256 colours
-  read -r LE RE a b <<< "$ENDS"; [ -z "$CODE" ] || [ -z "$b" ] || LE=$a RE=$b      # VS Code has its own round ends, without a line where they meet the words
-  CAT[5]="${E}38;${x}m$LE${E}1;38;$p;48;${x}m$NBSP${SAY// /$NBSP}$NBSP$RESET${E}38;${x}m$RE$RESET"
+  CAT[5]="${E}38;${x}m${ENDS% *}${E}1;38;$p;48;${x}m$NBSP${SAY// /$NBSP}$NBSP$RESET${E}38;${x}m${ENDS#* }$RESET"
   W[5]=$((W[5] + LW)); ((LW)) || CAT[5]=${PAD:0:(PW - ${#SAY} - 4) / 2}${CAT[5]}
 fi
 OUT=; for i in 0 1 2 3 4 5; do OUT+=${T[i]}${PAD:W[i]}${CAT[i]}$'\n'; done

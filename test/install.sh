@@ -77,7 +77,14 @@ none|{KEYDEFAULTPETS"}
 {"a":1,"editor.fontFamily":"'JetBrains', monospace"}|{KEY'JetBrains',monospacePETS","a":1,"editor.fontFamily":"'JetBrains',monospace"}
 {"a":1 /* "editor.fontFamily": "x" */}|!{"a":1/*"editor.fontFamily":"x"*/}
 [1]|![1]
+{"files.exclude": {"**/*.pyc": true, "a\"/*": 1}, "b": 2}|{KEYDEFAULTPETS","files.exclude":{"**/*.pyc":true,"a\"/*":1},"b":2}
+{"files.exclude": {"**/*.pyc": true} /* "x" */}|!{"files.exclude":{"**/*.pyc":true}/*"x"*/}
 END
+# a profile of VS Code has settings of its own: each gets the fonts, and one that stays as it is keeps the drawings everywhere
+rm -rf "$c/Code"; mkdir -p "$c/Code/User/profiles/-7f84" "$c/Code/User/profiles/empty"; echo '{"editor.fontFamily": "Hack"}' | tee "$e" > "$c/Code/User/profiles/-7f84/settings.json"
+bash "$R/install.sh" > "$T/out" 2>&1 || no "profiles: rc $?"; [ "$(grep -l "StatusPet4 Cat" "$e" "$c"/Code/User/profiles/*/settings.json | wc -l)" -eq 2 ] && [ -f "$p/vscode" ] && [ ! -e "$c/Code/User/profiles/empty/settings.json" ] || no "the settings of a profile"
+[ -f "$(ls -d "$HOME"/.claude/backups/critterline-*/ | tail -1)vscode-settings--7f84.json" ] || no "no copy of a profile's settings"
+echo '[1]' > "$c/Code/User/profiles/-7f84/settings.json"; bash "$R/install.sh" > "$T/out" 2>&1 || no "a strange profile: rc $?"; [ ! -f "$p/vscode" ] && grep -q 'settings of VS Code stay.*-7f84' "$T/out" || no "a profile that cannot be changed"
 rm -rf "$c"
 # through a pipe it never takes files from the folder it runs in
 mkdir -p "$T/evil/pets" "$T/bin"; : > "$T/evil/pets/cat.txt"; echo 'echo evil' > "$T/evil/statusline.sh"; printf '#!/bin/sh\necho "$*" > "%s/curl"; exit 1\n' "$T" > "$T/bin/curl"; chmod +x "$T/bin/curl"
