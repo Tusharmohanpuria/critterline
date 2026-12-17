@@ -4,27 +4,57 @@
 # or, in a clone of the repository:  bash install.sh
 # It writes ~/.claude/statusline.sh, ~/.claude/statusline-pets, ~/bin/pet, the statusLine setting and 7 fonts, for your user only.
 # Files it replaces are copied to ~/.claude/backups first.
+# VS Code: adds the fonts of the pets behind the font of its terminal; false when its settings are not as expected
+vscode() {
+  local s=$1 w=$2 t=$'{\n}' v= m r k='"terminal.integrated.fontFamily"' q='"[[:space:]]*:[[:space:]]*"(([^"\]|\\.)*)"' x=", 'StatusPet4 Bunny', 'StatusPet4 Capybara', 'StatusPet4 Cat', 'StatusPet4 Otter', 'StatusPet4 Panda', 'StatusPet4 Penguin', 'StatusPet4 Redpanda'"
+  [ ! -s "$s" ] || t=$(< "$s")
+  [[ $t =~ ^[[:space:]]*\{ && $t != *'/*'* ]] || return 1
+  for r in Bunny Capybara Cat Otter Panda Penguin Redpanda; do t=${t//, \'StatusPet3 $r\'/}; done      # the fonts before these
+  r='[{,][[:space:]]*"terminal\.integrated\.fontFamily'$q
+  if [[ $t =~ $r ]] && [ -n "${BASH_REMATCH[1]}" ]; then m=${BASH_REMATCH[0]} v=${BASH_REMATCH[1]}
+    [[ $v != *StatusPet4* ]] || return 0
+    t=${t%%"$m"*}${m%\"}$x\"${t#*"$m"}
+  else
+    [[ $t != *"$k"* ]] || return 1
+    r='[{,][[:space:]]*"editor\.fontFamily'$q
+    if [[ $t =~ $r ]]; then v=${BASH_REMATCH[1]}; elif [[ $t == *'"editor.fontFamily"'* ]]; then return 1; fi
+    [ -n "$v" ] || case $(uname -s) in Darwin) v="Menlo, Monaco, 'Courier New', monospace" ;; Linux) v="'Droid Sans Mono', monospace" ;; *) v="Consolas, 'Courier New', monospace" ;; esac
+    m=${t#*\{}; [[ $m =~ ^[[:space:]]*\} ]] && r= || r=,
+    t="{"$'\n'"    $k: \"$v$x\"$r$m"
+  fi
+  [ ! -f "$s" ] || cp "$s" "$w/vscode-settings.json"
+  printf '%s\n' "$t" > "$s"
+}
 main() { # $1: this file, empty when it comes through a pipe
   set -e
   if ((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] < 403)); then      # the Mac's own bash: go on with the one from Homebrew, also when it is not first in PATH
-    local n s
-    for n in /opt/homebrew/bin/bash /usr/local/bin/bash; do
-      [ -x "$n" ] && "$n" -c '((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 403))' || continue
-      [ ! -f "$1" ] || exec "$n" "$1"
-      s=$(curl -fsSL https://critterline.tushar.cloud/install.sh); exec "$n" -c "$s"
+    local n s i
+    for i in 1 2; do
+      for n in /opt/homebrew/bin/bash /usr/local/bin/bash; do
+        [ -x "$n" ] && "$n" -c '((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 403))' || continue
+        [ ! -f "$1" ] || exec "$n" "$1"
+        s=$(curl -fsSL https://critterline.tushar.cloud/install.sh); exec "$n" -c "$s"
+      done
+      for n in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+        [ $i = 2 ] || [ ! -x $n ] || { echo "critterline needs a newer bash than the Mac's own. Homebrew installs it now..."; $n install -q bash < /dev/null || true; break; }
+      done
     done
-    echo "This needs bash 4.3 or newer, and this is $BASH_VERSION. On a Mac: run brew install bash, then run the same command again. On Linux: update bash."; exit 1
+    echo "This needs bash 4.3 or newer, and this is $BASH_VERSION. On a Mac: install Homebrew from https://brew.sh, then run the same command again. On Linux: update bash."; exit 1
   fi
-  local d=$HOME/.claude from= tmp= win= c l t f F a r m ok=1; local p=$d/statusline-pets b
-  b=$d/backups/critterline-$(date +%Y%m%d-%H%M%S); case $(uname -s) in MINGW* | MSYS* | CYGWIN*) win=1 ;; esac
+  local d=$HOME/.claude from= tmp= win= v= c l t f F a r m ok=1; local p=$d/statusline-pets b
+  b=$d/backups/critterline-$(date +%Y%m%d-%H%M%S)-$$; case $(uname -s) in MINGW* | MSYS* | CYGWIN*) win=1 ;; esac
   [ ! -f "$1" ] || from=$(cd "$(dirname "$1")" && pwd)
   if [ -z "$from" ] || [ ! -f "$from/pets/cat.txt" ]; then      # not in a clone: fetch the files
     tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT; from=$tmp; echo "Downloading critterline (about 12 MB)..."
-    curl -fsSL https://codeload.github.com/Tusharmohanpuria/critterline/tar.gz/refs/heads/main | tar -xz -C "$tmp" --strip-components=1
+    v=$(curl -fsSL https://critterline.tushar.cloud/version.txt 2> /dev/null) || v=      # the newest version that passed all tests
+    [[ $v =~ ^[0-9a-f]{40}$ ]] || v=refs/heads/main
+    curl -fsSL "https://codeload.github.com/Tusharmohanpuria/critterline/tar.gz/$v" | tar -xz -C "$tmp" --strip-components=1
   fi
   mkdir -p "$b" "$p/real" "$p/images" "$d/statusline-state/statusline-in" "$HOME/bin"
   for f in "$d/statusline.sh" "$d/settings.json" "$HOME/bin/pet"; do [ ! -f "$f" ] || cp "$f" "$b/"; done
-  cp "$from/statusline.sh" "$d/statusline.sh"; cp "$from/pet" "$HOME/bin/pet"; chmod +x "$d/statusline.sh" "$HOME/bin/pet"
+  # moved into place, because bash may be reading the old ones right now
+  cp "$from/statusline.sh" "$d/statusline.sh.$$"; cp "$from/pet" "$HOME/bin/pet.$$"; chmod +x "$d/statusline.sh.$$" "$HOME/bin/pet.$$"
+  mv -f "$d/statusline.sh.$$" "$d/statusline.sh"; mv -f "$HOME/bin/pet.$$" "$HOME/bin/pet"
   cp "$from"/pets/*.txt "$p/"; cp "$from"/pets/real/*.txt "$p/real/"; cp "$from"/pets/images/*.png "$p/images/"; [ -f "$p/current" ] || echo cat > "$p/current"
 
   # the statusLine setting; on Windows `source` saves starting a second shell
@@ -47,26 +77,33 @@ main() { # $1: this file, empty when it comes through a pipe
   if [ -n "$win" ]; then
     cat > "$b/fonts.ps1" <<'END_PS'      # run as a file: through a pipe, Windows PowerShell can cut a long line in two
 $ErrorActionPreference = 'Stop'
-$k = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts'; if (-not (Test-Path $k)) { New-Item $k -Force | Out-Null }
+$k = 'HKCU:\Software\' + $(if ($env:PET_TEST_KEY) { $env:PET_TEST_KEY } else { 'Microsoft\Windows NT\CurrentVersion\Fonts' }); if (-not (Test-Path $k)) { New-Item $k -Force | Out-Null }
 Add-Type -Namespace W -Name F -MemberDefinition '[DllImport("gdi32.dll",CharSet=CharSet.Unicode)]public static extern int AddFontResourceW(string f);'
-$list = @(); foreach ($f in Get-ChildItem "$env:LOCALAPPDATA\Microsoft\Windows\Fonts\StatusPet3-*.ttf") { $a = $f.BaseName.Substring(11); $n = 'StatusPet3 ' + $a.Substring(0,1).ToUpper() + $a.Substring(1); $list += $n; New-ItemProperty $k -Name "$n (TrueType)" -Value $f.FullName -PropertyType String -Force | Out-Null; [void][W.F]::AddFontResourceW($f.FullName) }
+$list = @(); foreach ($f in Get-ChildItem "$env:LOCALAPPDATA\Microsoft\Windows\Fonts\StatusPet4-*.ttf") { $a = $f.BaseName.Substring(11); $n = 'StatusPet4 ' + $a.Substring(0,1).ToUpper() + $a.Substring(1); $list += $n; New-ItemProperty $k -Name "$n (TrueType)" -Value $f.FullName -PropertyType String -Force | Out-Null; if (-not $env:PET_TEST_KEY) { [void][W.F]::AddFontResourceW($f.FullName) } }
 $wt = "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json"
-if (Test-Path $wt) { $x = [IO.File]::ReadAllText($wt); $y = [regex]::Replace($x, '("face"\s*:\s*")(?![^"]*StatusPet)([^"]+)"', ('$1$2, ' + ($list -join ', ') + '"'))
+if (Test-Path $wt) { $x = [IO.File]::ReadAllText($wt); $y = [regex]::Replace(($x -replace ',\s*StatusPet3 \w+', ''), '("face"\s*:\s*")(?!(?:[^"\\]|\\.)*StatusPet4)((?:[^"\\]|\\.)+)"', ('$1$2, ' + ($list -join ', ') + '"'))
   # no font chosen yet, as on a new computer: the standard one and the pets, for all profiles
   $face = '"face": "Cascadia Mono, ' + ($list -join ', ') + '"'; $m = [regex]::Match($y, '"defaults"\s*:\s*\{(?:[^{}"]|"(?:[^"\\]|\\.)*"|\{[^{}]*\})*\}')
-  if ($m.Success -and $m.Value -notmatch 'StatusPet') { $o = $m.Value
+  if ($m.Success -and $m.Value -notmatch 'StatusPet4') { $o = $m.Value
     if ($o -match '"font"\s*:\s*\{') { $n = [regex]::Replace($o, '("font"\s*:\s*\{)(\s*\})?', { param($g) $g.Groups[1].Value + $(if ($g.Groups[2].Success) { $face + '}' } else { $face + ',' }) }) }
     elseif ($o -notmatch '"fontFace"') { $n = [regex]::Replace($o, '^("defaults"\s*:\s*\{)(\s*\})?', { param($g) $g.Groups[1].Value + '"font": {' + $face + '}' + $(if ($g.Groups[2].Success) { '}' } else { ',' }) }) }
     else { $n = $o }
     $y = $y.Substring(0, $m.Index) + $n + $y.Substring($m.Index + $m.Length) }
-  if ($y -match 'StatusPet') { if ($y -ne $x) { Copy-Item $wt "$env:PET_BACKUP\terminal-settings.json"; [IO.File]::WriteAllText($wt, $y) } } else { 'One step left: in Windows Terminal, Settings > Defaults > Appearance > Font face, enter: Cascadia Mono, ' + ($list -join ', ') } }
+  if ($y -match 'StatusPet4') { if ($y -ne $x) { Copy-Item $wt "$env:PET_BACKUP\terminal-settings.json"; [IO.File]::WriteAllText($wt, $y) } } else { 'One step left: in Windows Terminal, Settings > Defaults > Appearance > Font face, enter: Cascadia Mono, ' + ($list -join ', ') } }
 foreach ($n in $list) { if (-not (Test-Path (Get-ItemProperty $k).("$n (TrueType)"))) { throw "$n is not registered" } }
+# the fonts before these; one that a window still uses goes next time
+$o = Get-ItemProperty $k; foreach ($n in $o.PSObject.Properties.Name) { if ($n -like 'StatusPet3 *') { Remove-ItemProperty $k $n } }
+Remove-Item "$env:LOCALAPPDATA\Microsoft\Windows\Fonts\StatusPet3-*.ttf" -ErrorAction SilentlyContinue
 END_PS
     PET_BACKUP=$(cygpath -w "$b") powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$b/fonts.ps1")" || ok=; rm -f "$b/fonts.ps1"
   else
+    rm -f "$F"/StatusPet3-*.ttf
     command -v fc-cache > /dev/null && fc-cache -f "$F" || true
     echo "Terminals that passed the test show the real pictures, others simple drawings. To choose: ~/bin/pet pictures or ~/bin/pet blocks"
   fi
+  if [ -n "$win" ]; then f=$(cygpath "$APPDATA"); elif [ "$(uname -s)" = Darwin ]; then f="$HOME/Library/Application Support"; else f=${XDG_CONFIG_HOME:-$HOME/.config}; fi
+  rm -f "$p/vscode"; [ -z "$ok" ] || [ ! -d "$f/Code/User" ] || { vscode "$f/Code/User/settings.json" "$b" && : > "$p/vscode"; } || echo "The settings of VS Code stay as they are, so the pet is a simple drawing there."
+  rm -f "$d"/statusline-state/statusline-new-*.txt      # the line for the next new chat has the letters of the old fonts
   # an update keeps the choice made with pet; the installer of version 1.0.0 left an empty file on Windows, which is replaced
   [ -f "$p/blocks" ] || [ -s "$p/pictures" ] || { [ -z "$win" ] && [ -f "$p/pictures" ]; } || echo tested > "$p/pictures"
   if [ -z "$ok" ]; then
@@ -74,6 +111,16 @@ END_PS
     echo "Windows did not take the fonts of the pets (the error is above), so the pet is a simple drawing. The rest is installed. Run this again, or ask Claude: https://critterline.tushar.cloud/#help"; exit 1
   fi
   if [ -z "$win" ] && [[ $(uname -r) == *[Mm]icrosoft* ]]; then echo "This is Linux inside Windows (WSL). If you use Claude Code in Windows itself, run the command in Git Bash too."; fi
+  # a download from GitHub has its version in this file, a clone does not, and only the first updates itself
+  v=$(cat "$from/VERSION" 2> /dev/null) || v=; rm -f "$p/version"
+  if [[ $v =~ ^[0-9a-f]{40}$ ]]; then echo "$v" > "$p/version"
+    if [ "$(cat "$p/update" 2> /dev/null)" != off ]; then echo $(($(date +%s) + 86400)) > "$p/update"; echo "It looks for a new version once a day and installs it. To stop that: ~/bin/pet update off"; fi; fi
+  # the plugin with the keys for the pet, once: who removes it later has it removed
+  if ! command -v claude > /dev/null; then echo "For keys that change the pet, type this in Claude Code: /plugin install pet-bar --marketplace Tusharmohanpuria/critterline"
+  elif [ -f "$p/keys" ]; then { claude plugin marketplace update critterline && claude plugin update pet-bar@critterline; } < /dev/null > /dev/null 2>&1 || true
+  elif [[ $(claude plugin list < /dev/null 2> /dev/null) == *pet-bar@* ]] || { claude plugin marketplace add Tusharmohanpuria/critterline && claude plugin install pet-bar@critterline; } < /dev/null > "$b/plugin.log" 2>&1
+  then : > "$p/keys"; echo "Keys for the pet: Ctrl+Up and Ctrl+Down, or Ctrl+X and then N or L. Your own keys: /plugin configure pet-bar@critterline"
+  else echo "The plugin with the keys for the pet did not install. Type this in Claude Code: /plugin install pet-bar --marketplace Tusharmohanpuria/critterline"; fi
   echo "Installed. Open a new terminal window and start Claude Code. Replaced files are in $b"
 }
 main "${BASH_SOURCE[0]:-}"

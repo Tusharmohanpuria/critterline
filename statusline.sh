@@ -35,7 +35,9 @@ IMG=; if [ -n "$REAL" ] && [ -z "$WIN$TMUX$STY$ZELLIJ$SSH_CONNECTION" ] && [ -f 
   ghostty:xterm-ghostty) IMG=1 ;;
   iTerm.app:*) [[ $TERM_PROGRAM_VERSION =~ ^([0-9]{1,3})\.([0-9]{1,2})(\.([0-9]{1,2}))? ]] && ((BASH_REMATCH[1] * 10000 + 10#${BASH_REMATCH[2]} * 100 + 10#0${BASH_REMATCH[4]} >= 30703)) && IMG=1 ;;      # 3.7.3 repaired the placeholders
   :xterm-kitty | kitty:xterm-kitty) [ -n "$KITTY_WINDOW_ID" ] && type -P kitten > /dev/null && IMG=1 ;; esac; fi
-if [ -n "$IMG" ]; then :
+# VS Code shows the fonts after the installer has put them into its settings; then the file "vscode" is there. Cursor and others also say vscode, but have their own settings
+CODE=; if [ "$TERM_PROGRAM" = vscode ] && [ -f "$PETS/vscode" ] && [ -z "$SSH_CONNECTION" ]; then case $VSCODE_GIT_ASKPASS_NODE in *"/Visual Studio Code.app/"* | *[\\/]"Microsoft VS Code"[\\/]* | */share/code/code) CODE=1 OLD= ;; esac; fi
+if [ -n "$IMG$CODE" ]; then :
 elif [ "$REAL" = tested ] && [ -n "$WIN" ]; then
   if [ -n "$TERM_PROGRAM$ALACRITTY_WINDOW_ID$TERMINAL_EMULATOR$ConEmuPID" ]; then REAL=
   elif [ -z "$WT_SESSION" ]; then [ -z "$SSH_CONNECTION" ] || REAL=   # a window without any name: Windows Terminal from Windows 11 22H2 on, unless the old console is chosen
@@ -45,7 +47,7 @@ elif [ "$REAL" = tested ] && [ -n "$WIN" ]; then
 elif [ "$REAL" = tested ]; then
   case $TERM_PROGRAM in Apple_Terminal | kgx) ;; WezTerm) [[ $OSTYPE == linux* ]] || REAL= ;; '' | tmux) [[ $OSTYPE == linux* && -n $VTE_VERSION$ALACRITTY_WINDOW_ID$KONSOLE_VERSION ]] || REAL= ;; *) REAL= ;; esac
   [ -z "$KITTY_WINDOW_ID" ] && [[ ${KONSOLE_VERSION:-251200} =~ ^[0-9]{6}$ ]] && ((10#${KONSOLE_VERSION:-251200} >= 251200)) || REAL=; fi
-PICS=$PETS/$PET.txt; [ -z "$OLD" ] && [ "$TERM_PROGRAM" != vscode ] && [ -n "$REAL" ] && [ ! -f "$PETS/blocks-$WT_SESSION" ] && [ -f "$PETS/real/$PET.txt" ] && PICS=$PETS/real/$PET.txt      # real pictures need the StatusPet fonts
+PICS=$PETS/$PET.txt; [ -z "$OLD" ] && [ "$TERM_PROGRAM${CODE:+-}" != vscode ] && [ -n "$REAL" ] && [ ! -f "$PETS/blocks-$WT_SESSION" ] && [ -f "$PETS/real/$PET.txt" ] && PICS=$PETS/real/$PET.txt      # real pictures need the StatusPet fonts
 [[ $PICS == */real/* ]] || IMG=
 [ "$PET" = off ] || [ -f "$PICS" ] || PICS=$PETS/cat.txt
 LOG=; [ -f "$PICS" ] && [[ $IN =~ \"transcript_path\":\ *\"([^\"]+)\" ]] && LOG=${BASH_REMATCH[1]//\\\\/\\}
@@ -167,7 +169,7 @@ if [ -n "$W7" ] && [ -n "$R7" ]; then
   if ((R7 > rs + 3600)); then day=$TODAY rs=$R7 from=0 last=$W7      # a new week
   elif ((R7 < rs - 3600 || W7 < last)); then W7=$last R7=$rs; fi     # an old number
   if [ "$day" != "$TODAY" ] && [ -z "$STATUSLINE_REDRAW" ]; then day=$TODAY from=$last      # once a day: forget sessions older than two weeks
-    find "$ST/statusline-in" "$ST/statusline-images" "$ST/statusline-cost" "$ST/statusline-git" -type f -mtime +14 -delete > /dev/null 2>&1 &
+    find "$ST/statusline-in" "$ST/statusline-images" "$ST/statusline-cost" "$ST/statusline-git" "$ST/statusline-bg" -type f -mtime +14 -delete > /dev/null 2>&1 &
   fi
   last=$W7
   put "$ST/usage-day.txt" "$day $rs $from $last" "$old"
@@ -190,7 +192,11 @@ fi
 read_chat() {
   local LC_ALL=C IFS=$'\n' T= line i; local -a lines; state= tool= cmd= said= failed= doing=
   IFS= read -r -N 24000 -u 3 T; exec 3<&-
+  # a task in the background leaves its number in the log; from then on it is worth looking for at the end of a turn
+  [ "$bg" = 1 ] || [[ $T != *'"backgroundTaskId":"'* && $T != *'"status":"async_launched"'* ]] || { put "$BG" 1; bg=1; }
   set -f; lines=($T); set +f
+  # the last line with a time: as long as it is the same one, the number of tasks is the same as well
+  [ "$bg" = 1 ] && for ((i = ${#lines[@]} - 1; i >= 0; i--)); do [[ ${lines[i]} =~ \"timestamp\":\"([0-9TZ:.-]+)\" ]] && { last=${#lines[i]}:${BASH_REMATCH[1]}; break; }; done
   for ((i = ${#lines[@]} - 1; i >= 0; i--)); do line=${lines[i]}
     if [[ $line == *'"type":"tool_use"'* ]]; then
       [ -n "$state" ] && [ "$state" != work ] && break
@@ -205,9 +211,19 @@ read_chat() {
     elif [[ $line == *'"type":"user","message"'* ]]; then state=${state:-think}
     elif [ -z "$said" ] && [[ $line =~ \"lastPrompt\":\"([^\"]*) ]]; then said=${BASH_REMATCH[1],,}; fi
   done; }
+# how many tasks in the background have started and not ended -> TASKS
+count_tasks() {
+  local x; local -A open=()
+  while IFS= read -r x; do case $x in
+    '"backgroundTaskId":"'* | '"async_launched","agentId":"'*) x=${x%\"}; open[${x##*\"}]=1 ;;
+    *) x=${x%%</*}; x=${x##*[> ]}; unset "open[$x]" ;; esac
+  done < <(tail -c 4000000 "$LOG" 2>/dev/null | LC_ALL=C grep -oE '"backgroundTaskId":"[A-Za-z0-9_-]+"|"async_launched","agentId":"[A-Za-z0-9_-]+"|<task-id>[A-Za-z0-9_-]+</task-id>|stopped task: [A-Za-z0-9_-]+')
+  TASKS=${#open[@]}; }
 CAT=
 if [ -f "$PICS" ]; then
-  [ -n "$LOG" ] && read_chat
+  TASKS=0 bg= seen= n= last= BG=$ST/statusline-bg/${SID//[^A-Za-z0-9-]/_}; [ -f "$BG" ] && read -r bg n seen < "$BG"
+  [ -n "$LOG" ] && read_chat; [ "$state" = rest ] && [ "$bg" = 1 ] && {
+    if [ -n "$last" ] && [ "$seen" = "$last" ] && [[ $n =~ ^[0-9]{1,4}$ ]]; then TASKS=$n; else count_tasks; ((TASKS)) && put "$BG" "1 $TASKS $last" || put "$BG" 0; fi; }
   feel() { MOOD=$1 CATC=$2 SAY=${3^}; }                                  # which picture, colour, words
   feel 0 $CYAN 'hmm...'; [ -z "$state" ] && ((TOK == 0)) && feel 20 $BLUE 'sleeping...'      # a new chat
   case $state in
@@ -216,6 +232,7 @@ if [ -f "$PICS" ]; then
       elif [[ $said =~ good\ night|(go|going)\ to\ sleep ]]; then feel 20 $BLUE 'good night, zzz'
       elif [[ $said =~ wrong|not\ work|broken|\ bad|ugly|shit|still\ (not|fail) ]]; then feel 18 $YELLOW 'sorry! better now?'
       elif [[ $said =~ ^(hi|hey|hello|good\ morning)($|[^a-z]) ]]; then feel 19 $GREEN 'hello!'
+      elif ((TASKS)); then feel 13 $CYAN "$TASKS still running"
       elif ((${OVER:-0})); then feel 23 $RED "over today's share"
       elif ((PCT >= 60)); then feel 22 $YELLOW 'so full... new session?'
       elif ((COST - ${c0:-$COST} >= 500)); then feel 21 $YELLOW 'that was pricey!'
@@ -319,6 +336,12 @@ if [ -n "$CAT" ]; then   # each mood in the file: its width, then 6 lines
   [[ $ENDS == "~"* ]] || { ROW=6 SIDE=$((LW > PW ? (LW - PW) / 2 : 0)) LW=$((LW > PW ? LW - PW - SIDE : 0)); }      # real pictures: 5 lines high, the words centred below
   lines $((WIDE - PW - SIDE - 2)) $LW 1 || CAT=                                # only if the important pieces leave room
 fi
+# Once a day `pet update` looks for a new version, in the background. The file "version" is only there after an installation from the website
+if [ -f "$PETS/version" ] && [ -z "$STATUSLINE_REDRAW" ]; then
+  x=; { read -r x < "$PETS/update"; } 2>/dev/null
+  if [ "$x" != off ] && ! { [[ $x =~ ^[0-9]{1,11}$ ]] && ((10#$x > NOW && 10#$x < NOW + 172800)); } && { echo $((NOW + 86400)) > "$PETS/update"; } 2>/dev/null; then
+    bash "$HOME/bin/pet" update auto < /dev/null > "$PETS/update.log" 2>&1 & fi
+fi
 if [ -z "$CAT" ]; then lines $WIDE 0 0; printf '%s\n' "${T[@]}"; exit 0; fi
 
 # a line of the picture is made of parts: ~, the letter of the colour, the letter of the one behind (. is none), the characters
@@ -335,7 +358,8 @@ for i in 0 1 2 3 4 5; do
 if ((ROW == 1)); then T+=("") W+=(0); T[0]+=${PAD:W + ${#SAY} + 4}$CATC\"$SAY\"$RESET$NBSP$NBSP W[0]=$at
 else   # a label like the ones on the sticker sheets: dark brown on cream, round ends, centred below the picture
   x='2;253;231;196' p='2;58;34;24'; [ "$TERM_PROGRAM" != Apple_Terminal ] || x='5;223' p='5;235'      # the Mac's Terminal knows only 256 colours
-  CAT[5]="${E}38;${x}m${ENDS% *}${E}1;38;$p;48;${x}m$NBSP${SAY// /$NBSP}$NBSP$RESET${E}38;${x}m${ENDS#* }$RESET"
+  read -r LE RE a b <<< "$ENDS"; [ -z "$CODE" ] || [ -z "$b" ] || LE=$a RE=$b      # VS Code has its own round ends, without a line where they meet the words
+  CAT[5]="${E}38;${x}m$LE${E}1;38;$p;48;${x}m$NBSP${SAY// /$NBSP}$NBSP$RESET${E}38;${x}m$RE$RESET"
   W[5]=$((W[5] + LW)); ((LW)) || CAT[5]=${PAD:0:(PW - ${#SAY} - 4) / 2}${CAT[5]}
 fi
 OUT=; for i in 0 1 2 3 4 5; do OUT+=${T[i]}${PAD:W[i]}${CAT[i]}$'\n'; done

@@ -16,13 +16,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - name: The Mac's own bash 3.2 gets a clear message
+      - name: A Mac without Homebrew gets a clear message, with Homebrew the newer bash comes by itself
         if: runner.os == 'macOS'
         run: |
           /bin/bash --version | head -1
-          ! /bin/bash install.sh || exit 1
+          b=$(command -v brew); chmod -x "$b"; out=$(/bin/bash install.sh) && exit 1; chmod +x "$b"; grep 'https://brew.sh' <<< "$out"
           PATH=/usr/bin:/bin STATUSLINE_AGAIN=1 /bin/bash statusline.sh < /dev/null | grep 'brew install bash'
-          brew install bash
+          HOME=$(mktemp -d) /bin/bash install.sh | grep '^Installed'
       - name: With Homebrew's bash installed, the Mac's own bash is enough
         if: runner.os == 'macOS'
         run: |
@@ -52,7 +52,8 @@ jobs:
         if: runner.os == 'Linux'
         run: shellcheck -S error statusline.sh pet install.sh test/*.sh
   page:
-    # every change passes the tests in its pull request before it gets here
+    # installed copies update themselves to what this publishes, so only a version that passed gets there
+    needs: test
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -61,7 +62,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - run: cp install.sh site/
+      - run: cp install.sh install.ps1 site/ && echo "$GITHUB_SHA" > site/version.txt
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with: { path: site }
       - id: deploy
@@ -78,10 +79,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - if: runner.os == 'macOS'
-        run: brew install bash
       - name: Wait until the website has this version
-        run: for i in {1..30}; do curl -fsSL https://critterline.tushar.cloud/install.sh | cmp -s - <(tr -d '\r' < install.sh) && exit 0; sleep 10; done; exit 1
+        run: for i in {1..30}; do curl -fsSL https://critterline.tushar.cloud/install.sh | cmp -s - <(tr -d '\r' < install.sh) && [ "$(curl -fsSL https://critterline.tushar.cloud/version.txt)" = "$GITHUB_SHA" ] && exit 0; sleep 10; done; exit 1
       - run: |
           b=bash; [ "$RUNNER_OS" != macOS ] || b=/bin/bash      # what most Macs start for this command
           curl -fsSL https://critterline.tushar.cloud/install.sh | $b
@@ -90,3 +89,9 @@ jobs:
           cmd=$(jq -er .statusLine.command ~/.claude/settings.json); echo "$cmd"
           out=$(echo '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"/"},"context_window":{"total_input_tokens":40000,"context_window_size":200000}}' | COLUMNS=120 bash -c "$cmd")
           echo "$out"; grep -q Opus <<< "$out"; grep -q 20% <<< "$out"
+          [ "$(cat ~/.claude/statusline-pets/version)" = "$GITHUB_SHA" ]; ~/bin/pet update | grep 'up to date'
+      - name: The same from PowerShell
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          foreach ($p in 'powershell', 'pwsh') { & $p -NoProfile -Command 'irm https://critterline.tushar.cloud/install.ps1 | iex' | Tee-Object -Variable o; if (-not ($o -match '^Installed')) { exit 1 } }

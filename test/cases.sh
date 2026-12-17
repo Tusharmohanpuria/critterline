@@ -54,13 +54,28 @@ full='{"session_id":"f","prompt_id":"p","session_name":"demo","model":{"display_
 : > "$T/l.jsonl"; for c in 60 90 112 200; do run "all limits full $c" "$full" $c; done
 head -c 40000 /dev/urandom > "$T/l.jsonl"; run 'log is rubbish' "$full" 112
 printf '{"message":{"content":[{"type":"text","text":"hi"}],"stop_reason":"end_turn"},"type":"assistant"}\n' > "$T/l.jsonl"; run 'log without user' "$full" 112
+# tasks in the background: they are counted from start to end, also when they started long ago, and only once the turn is over
+done='{"session_id":"b","model":{"display_name":"Opus"},"transcript_path":"'$T'/l.jsonl","context_window":{"total_input_tokens":9000,"context_window_size":200000}}'
+end='{"message":{"content":[{"type":"text","text":"hi"}],"stop_reason":"end_turn"},"type":"assistant"}' b1='{"type":"user","toolUseResult":{"stdout":"","backgroundTaskId":"b1"}}' a2='{"type":"user","toolUseResult":{"isAsync":true,"status":"async_launched","agentId":"a2"}}'
+fin() { echo "{\"type\":\"queue-operation\",\"content\":\"<task-notification>\\n<task-id>$1</task-id>\\n<status>completed</status>\"}"; }
+log() { printf '%s\n' "$@" > "$T/l.jsonl"; }
+log "$b1" "$end"; run 'one task' "$done" 112 '1 still running'; log "$b1" "$a2" "$end"; run 'two tasks' "$done" 112 '2 still running'
+{ echo "$b1"; echo "$a2"; fin a2; head -c 90000 /dev/zero | tr '\0' x; echo; echo "$end"; } > "$T/l.jsonl"; run 'a task from long ago' "$done" 112 '1 still running'
+log "$b1" "$a2" "$(fin b1)" "$(fin a2)" "$end"; run 'all tasks ended' "$done" 112 'Done!'
+# the number is kept while the log has the same last line, and counted again when it has another one
+at() { echo "${end%\}},\"timestamp\":\"2026-12-17T10:00:0$1.000Z\"}"; }
+log "$b1" "$a2" "$(at 1)"; run 'counted' "$done" 112 '2 still running'; run 'kept' "$done" 112 '2 still running'
+grep -rq '^1 2 ' "$T" --include=b || { ((bad++)); echo 'BAD the number of tasks is not kept'; }
+log "$b1" "$a2" "$(at 1)" "$(fin a2)" "$(at 2)"; run 'one ended' "$done" 112 '1 still running'; log "$b1" "$a2" "$(at 1)" "$(fin a2)" "$(fin b1)" "$(at 3)"; run 'both ended' "$done" 112 'Done!'
+log "$b1" '{"toolUseResult":{"message":"Successfully stopped task: b1 (sleep)"}}' "$end"; run 'a stopped task' "$done" 112 'Done!'; log "$end"; run 'no tasks' "$done" 112 'Done!'
+log '{"text":"the word \\"backgroundTaskId\\":\\"b9\\" in a chat"}' "$end"; run 'only words about a task' "$done" 112 'Done!'; log "$end"
 Q=$P; P=$T/p; cp -r "$Q" "$P"; for v in 'auto' 'auto 0 cat' 'auto x cat panda' 'auto 5 cat panda' 'auto 5 nosuch' 'dragon' '' 'off' 'cat'; do echo "$v" > "$P/current"; run "current='$v'" "$new" 112; done
 for a in cat panda bunny redpanda penguin capybara otter; do echo $a > "$P/current"; : > "$P/pictures"; run "$a pictures" "$new" 112 'Sleeping...'; rm "$P/pictures"; run "$a blocks" "$new" 112 'Sleeping...'; done
 # "tested" in the file shows the real pictures only in terminals that passed the test; an empty file shows them everywhere
 shows() { # $1 real or drawn, then the terminal's variables
   local want=$1 got=drawn; shift; ((n++))
   printf '%s' "$new" | env -u TERM_PROGRAM -u VTE_VERSION -u ALACRITTY_WINDOW_ID -u KITTY_WINDOW_ID -u KONSOLE_VERSION -u WT_SESSION -u TERMINAL_EMULATOR -u ConEmuPID -u SSH_CONNECTION "$@" COLUMNS=112 STATUSLINE_STATE="$T/st" STATUSLINE_PETS="$P" bash "$X" > "$T/o" 2> "$T/e"
-  LC_ALL=C grep -q $'\xf4\x80' "$T/o" && got=real; [ "$got" = "$want" ] && [ ! -s "$T/e" ] || { ((bad++)); echo "BAD pictures '$(cat "$P/pictures")' with $*: $got $(head -c 160 "$T/e")"; }; }
+  LC_ALL=C grep -q $'\xf3[\xb2-\xb7]' "$T/o" && got=real; [ "$got" = "$want" ] && [ ! -s "$T/e" ] || { ((bad++)); echo "BAD pictures '$(cat "$P/pictures")' with $*: $got $(head -c 160 "$T/e")"; }; }
 echo cat > "$P/current"; echo tested > "$P/pictures"
 # Ghostty, kitty and iTerm2 get the image once and placeholders in the text; without a way to the terminal it is the drawing
 photo() { # $1 sent, kept (placeholders, nothing sent) or drawn, then the terminal's variables
@@ -94,6 +109,11 @@ for v in A=1 TERM=dumb TERM=xterm TERM=rxvt-unicode-256color TERM_PROGRAM=other 
 [[ $OSTYPE == linux* ]] && shows real TERM_PROGRAM=WezTerm || shows drawn TERM_PROGRAM=WezTerm; fi
 t=$'\e[39m'; [[ $(uname -s) == MINGW* ]] && t=$'\e[38;5;255m'; ((n++)); grep -qF "$t" "$T/o" || { ((bad++)); echo 'BAD the colour of the text'; }
 : > "$P/pictures"; shows real WT_SESSION=x; shows real WT_SESSION=x TERM_PROGRAM=other; shows drawn TERM_PROGRAM=vscode; rm "$P/pictures"
+# VS Code: only with the file of the installer, and not its relatives, which have their own settings
+echo tested > "$P/pictures"; N=VSCODE_GIT_ASKPASS_NODE; shows drawn TERM_PROGRAM=vscode "$N=/usr/share/code/code"; : > "$P/vscode"
+for v in /usr/share/code/code /snap/code/170/usr/share/code/code '/Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper (Plugin).app/Contents/MacOS/Code Helper (Plugin)' 'C:\Users\me\AppData\Local\Programs\Microsoft VS Code\Code.exe'; do shows real TERM_PROGRAM=vscode "$N=$v"; done
+for v in /usr/share/cursor/cursor /Applications/Cursor.app/Contents/MacOS/Cursor 'C:\Programs\Microsoft VS Code Insiders\Code - Insiders.exe' ''; do shows drawn TERM_PROGRAM=vscode "$N=$v"; done
+shows drawn TERM_PROGRAM=vscode "$N=/usr/share/code/code" SSH_CONNECTION=x; rm "$P/pictures"; shows drawn TERM_PROGRAM=vscode "$N=/usr/share/code/code"; rm "$P/vscode"
 rm -rf "$P"; run 'no pets folder' "$new" 112; P=$Q; : > "$T/file"; ST=$T/file run 'state folder cannot be made' "$full" 112
 echo "cases $n, bad $bad, bash $BASH_VERSION, $(uname -s)"; rm -rf "$T"
 exit $((bad > 0))

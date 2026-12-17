@@ -42,7 +42,7 @@ const lastNewChat = async ($: any): Promise<ReturnType<typeof kept>> => {
 }
 
 type Tools = {
-  bash: () => Promise<string>
+  bashes: () => Promise<string[]>
   session: () => Promise<string>
   run: (argv: string[]) => Promise<{ exitCode: number; stdout: string; stderr: string }>
   draw: (text: string) => Promise<unknown>
@@ -54,7 +54,11 @@ const SCRIPT = '"$HOME/bin/pet" $2 >&2 && { read -r _; STATUSLINE_REDRAW=1 bash 
 /** Runs `pet` or `pet back`, then draws the status line again from what Claude Code sent a moment ago. */
 export const nextPet = async (t: Tools, way: '' | 'back' = ''): Promise<void> => {
   try {
-    const ran = await t.run([await t.bash(), '-c', SCRIPT, 'pet-bar', await t.session(), way])
+    const [first, ...others] = await t.bashes()
+    const start = async (bash: string) => t.run([bash, '-c', SCRIPT, 'pet-bar', await t.session(), way])
+    let going = start(first!)
+    for (const bash of others) going = going.catch(() => start(bash)) // not there: the next place
+    const ran = await going
     if (ran.exitCode === 0 && ran.stdout) await t.draw(ran.stdout.trimEnd())
     t.say(ran.stderr.trim().split('\n').pop() || 'The pet did not change')
   } catch (err) {
@@ -144,8 +148,13 @@ export const register: Register = (on, options) => {
     if (way === null) return next(e)
     const instead = shown
     void nextPet({
-      bash: async () =>
-        (await $.env.get('CLAUDE_CODE_GIT_BASH_PATH')) ?? ((await $.env.get('OS')) === 'Windows_NT' ? 'C:/Program Files/Git/bin/bash.exe' : 'bash'),
+      bashes: async () => {
+        const own = await $.env.get('CLAUDE_CODE_GIT_BASH_PATH')
+        if ((await $.env.get('OS')) !== 'Windows_NT') return [own ?? 'bash']
+        const local = await $.env.get('LOCALAPPDATA')
+        const git = [await $.env.get('ProgramFiles'), local && `${local}/Programs`, await $.env.get('ProgramFiles(x86)'), 'C:/Program Files']
+        return [...(own ? [own] : []), ...git.filter(Boolean).map(dir => `${dir}/Git/bin/bash.exe`)]
+      },
       session: () => $.session.id(),
       run: argv => $.process.run(argv, { env: { COLUMNS: String(columns + 4) }, timeoutMs: 8000 }),
       draw: text => update($, fresh, () => ({ instead, text: swapped(instead, text) })),

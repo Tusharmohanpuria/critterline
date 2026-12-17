@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 # the installer in an empty home folder: every kind of settings.json, twice in a row, then the status line and pet from there
-cd "$(dirname "$0")/.." || exit 1; R=$PWD; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; export HOME=$T/home; bad=0
+cd "$(dirname "$0")/.." || exit 1; R=$PWD; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; export HOME=$T/home; unset XDG_CONFIG_HOME; bad=0; if command -v cygpath > /dev/null; then export APPDATA=$(cygpath -w "$T/home/app")
+  # on somebody's own computer the fonts and the settings of Windows Terminal there stay as they are; only the test machines, which are thrown away, use the real places
+  if [ -z "$CI" ]; then mkdir -p "$T/local"; export LOCALAPPDATA=$(cygpath -w "$T/local") PET_TEST_KEY="critterline-test-$$"; trap 'powershell.exe -NoProfile -Command "Remove-Item HKCU:\\Software\\critterline-test-$$ -Recurse -ErrorAction SilentlyContinue"; rm -rf "$T"' EXIT; fi; fi
 no() { ((bad++)); echo "BAD $*"; }
 j() { tr -d ' \r\n' < "$HOME/.claude/settings.json"; }
+# a stand-in for claude, which writes down what it is asked
+mkdir -p "$T/cl"; printf '#!/bin/sh\necho "$*" >> "%s/claude"; [ "$2" != list ] || cat "%s/plugins" 2> /dev/null; [ ! -f "%s/fail" ]\n' "$T" "$T" "$T" > "$T/cl/claude"; chmod +x "$T/cl/claude"; PATH=$T/cl:$PATH
 mkdir -p "$T/nojq"; printf '#!/bin/sh\nexit 1\n' > "$T/nojq/jq"; chmod +x "$T/nojq/jq"; P0=$PATH
 for how in jq nojq; do [ $how = jq ] || PATH=$T/nojq:$P0      # nojq: a computer without a working jq
 for s in none empty '{}' '{"model":"opus"}' '{"statusLine":null,"model":"opus","z":"other.sh"}' '{"statusLine":{"type":"command","command":"other.sh"},"model":"opus"}' '{"a":{"b":1},"statusLine":{"type":"command","command":"echo \"${x}\" } other.sh","padding":0},"model":"opus"}'; do
@@ -18,7 +22,7 @@ for s in none empty '{}' '{"model":"opus"}' '{"statusLine":null,"model":"opus","
 done; done; PATH=$P0
 # Windows Terminal: the fonts of the pets get into its settings, whatever is there already
 if command -v powershell.exe > /dev/null && command -v cygpath > /dev/null; then
-  { echo '$list = "StatusPet3 Cat", "StatusPet3 Panda"; $env:PET_BACKUP = $env:TB'; sed -n '/^if (Test-Path \$wt)/,/^foreach/p' "$R/install.sh" | sed '$d'; } > "$T/wt"; n=0; f='"face":"CascadiaMono,StatusPet3Cat,StatusPet3Panda"'
+  { echo '$list = "StatusPet4 Cat", "StatusPet4 Panda"; $env:PET_BACKUP = $env:TB'; sed -n '/^if (Test-Path \$wt)/,/^foreach/p' "$R/install.sh" | sed '$d'; } > "$T/wt"; n=0; f='"face":"CascadiaMono,StatusPet4Cat,StatusPet4Panda"'
   while IFS='|' read -r from want; do ((n++)); printf '%s' "$from" > "$T/wt.json"
     for i in 1 2; do { echo '$wt = $env:TW'; cat "$T/wt"; } > "$T/wt.ps1"; TB=$(cygpath -w "$T") TW=$(cygpath -w "$T/wt.json") powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$T/wt.ps1")" > "$T/out" 2>&1 || no "Windows Terminal $n: rc $?"; done
     [ "$(tr -d ' \r\n' < "$T/wt.json")" = "${want//FACE/$f}" ] || { no "Windows Terminal $n: $(cat "$T/wt.json")"; cat "$T/out"; }
@@ -26,17 +30,24 @@ if command -v powershell.exe > /dev/null && command -v cygpath > /dev/null; then
 {"profiles":{"defaults":{},"list":[{"a":{"b":1}}]}}|{"profiles":{"defaults":{"font":{FACE}},"list":[{"a":{"b":1}}]}}
 {"profiles":{"defaults": { "x": "a}b", "y": 0.5 },"list":[]}}|{"profiles":{"defaults":{"font":{FACE},"x":"a}b","y":0.5},"list":[]}}
 {"profiles":{"defaults":{"c":{"dark":"d"},"font":{"size":11}},"list":[]}}|{"profiles":{"defaults":{"c":{"dark":"d"},"font":{FACE,"size":11}},"list":[]}}
-{"profiles":{"defaults":{"font":{}},"list":[{"font":{"face":"Hack"}}]}}|{"profiles":{"defaults":{"font":{FACE}},"list":[{"font":{"face":"Hack,StatusPet3Cat,StatusPet3Panda"}}]}}
-{"profiles":{"defaults":{"font":{"face":"Hack"}}}}|{"profiles":{"defaults":{"font":{"face":"Hack,StatusPet3Cat,StatusPet3Panda"}}}}
+{"profiles":{"defaults":{"font":{}},"list":[{"font":{"face":"Hack"}}]}}|{"profiles":{"defaults":{"font":{FACE}},"list":[{"font":{"face":"Hack,StatusPet4Cat,StatusPet4Panda"}}]}}
+{"profiles":{"defaults":{"font":{"face":"Hack"}}}}|{"profiles":{"defaults":{"font":{"face":"Hack,StatusPet4Cat,StatusPet4Panda"}}}}
+{"profiles":{"defaults":{"font":{"face":"a\"b"}}}}|{"profiles":{"defaults":{"font":{"face":"a\"b,StatusPet4Cat,StatusPet4Panda"}}}}
+{"profiles":{"defaults":{"font":{"face":"Hack, StatusPet3 Cat, StatusPet3 Redpanda"}}}}|{"profiles":{"defaults":{"font":{"face":"Hack,StatusPet4Cat,StatusPet4Panda"}}}}
 {"profiles":{"defaults":{"fontFace":"Hack"}}}|{"profiles":{"defaults":{"fontFace":"Hack"}}}
 END
   # every font is registered; and when Windows refuses, the installer says so and the pet is a simple drawing
-  n=$(powershell.exe -NoProfile -Command "@((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts').PSObject.Properties | Where-Object { \$_.Name -like 'StatusPet3 *' -and (Test-Path \$_.Value) }).Count" | tr -d '\r')
+  n=$(powershell.exe -NoProfile -Command "@((Get-ItemProperty 'HKCU:\Software\\${PET_TEST_KEY:-Microsoft\Windows NT\CurrentVersion\Fonts}').PSObject.Properties | Where-Object { \$_.Name -like 'StatusPet4 *' -and (Test-Path \$_.Value) }).Count" | tr -d '\r')
   [ "$n" = 7 ] || no "fonts registered: $n"
   mkdir -p "$T/nops"; printf '#!/bin/sh\nexit 1\n' > "$T/nops/powershell.exe"; chmod +x "$T/nops/powershell.exe"; p=$HOME/.claude/statusline-pets
   ! PATH=$T/nops:$PATH bash "$R/install.sh" > "$T/out" 2>&1 && grep -q 'did not take the fonts' "$T/out" && ! grep -q '^Installed' "$T/out" && [ ! -f "$p/pictures" ] || { no "refused fonts"; cat "$T/out"; }
   bash "$R/install.sh" > "$T/out" 2>&1 && [ "$(cat "$p/pictures")" = tested ] || no "no pictures after the second try"
 fi
+# the plugin with the keys: installed once, then only updated; not when there is one already; and a command to type when it fails
+k=$HOME/.claude/statusline-pets/keys; plug() { : > "$T/claude"; bash "$R/install.sh" > "$T/out" 2>&1 || no "plugin: rc $?"; [ "$(tr '\n' ';' < "$T/claude")" = "$1" ] || no "plugin: $(cat "$T/claude")"; }
+rm -f "$k"; plug 'plugin list;plugin marketplace add Tusharmohanpuria/critterline;plugin install pet-bar@critterline;'; [ -f "$k" ] || no "plugin: not noted"
+plug 'plugin marketplace update critterline;plugin update pet-bar@critterline;'; rm "$k"; echo '  pet-bar@mine' > "$T/plugins"; plug 'plugin list;'; rm "$k" "$T/plugins"; : > "$T/fail"
+plug 'plugin list;plugin marketplace add Tusharmohanpuria/critterline;'; grep -q 'did not install. Type this' "$T/out" && grep -q '^Installed' "$T/out" && [ ! -f "$k" ] || no "plugin: no advice"; rm "$T/fail"
 echo panda > "$HOME/.claude/statusline-pets/current"; a=$(j); bash "$R/install.sh" > "$T/out" 2>&1 || no "second run: rc $?"
 [ "$a" = "$(j)" ] || no "the second run changed the settings"; [ "$("$HOME/bin/pet" back)" = "Pet: cat" ] || no "an update lost the chosen pet"
 [ "$("$HOME/bin/pet" capybara)" = "Pet: capybara" ] || no "pet capybara"
@@ -48,8 +59,44 @@ p=$HOME/.claude/statusline-pets
 [ "$(cat "$p/pictures")" = on ] || no "an update after pet pictures: '$(cat "$p/pictures")'"
 echo '{"session_id":"t","model":{"display_name":"Opus 5.5"},"context_window":{"context_window_size":200000,"total_input_tokens":0}}' | COLUMNS=112 bash "$HOME/.claude/statusline.sh" > "$T/line" 2>&1 || no "status line: rc $?"
 [ "$(wc -l < "$T/line")" -eq 6 ] && grep -q 'Opus 5.5' "$T/line" || { no "status line"; cat "$T/line"; }
+# VS Code: the fonts come behind the font of its terminal, whatever is in the settings already; a second run changes nothing
+case $(uname -s) in Darwin) c="$HOME/Library/Application Support" w="Menlo,Monaco,'CourierNew',monospace" ;; Linux) c=$HOME/.config w="'DroidSansMono',monospace" ;; *) c=$HOME/app w="Consolas,'CourierNew',monospace" ;; esac
+[ ! -f "$p/vscode" ] || no "VS Code is not there"; mkdir -p "$c/Code/User"; e=$c/Code/User/settings.json n=0
+f=$(printf ",'StatusPet4%s'" Bunny Capybara Cat Otter Panda Penguin Redpanda); k='"terminal.integrated.fontFamily":"'
+while IFS='|' read -r from want; do ((n++)); rm -f "$e"; [ "$from" = none ] || printf '%s' "$from" > "$e"
+  for i in 1 2; do bash "$R/install.sh" > "$T/out" 2>&1 || no "VS Code $n: rc $?"; done
+  want=${want//KEY/$k}; want=${want//DEFAULT/$w}; want=${want//PETS/$f}; [ "$(tr -d ' \r\n' < "$e")" = "${want#!}" ] || no "VS Code $n: $(cat "$e")"
+  if [[ $want == !* ]]; then [ ! -f "$p/vscode" ] && grep -q 'settings of VS Code stay' "$T/out"; else [ -f "$p/vscode" ]; fi || no "VS Code $n: the file vscode"
+done <<'END'
+none|{KEYDEFAULTPETS"}
+{}|{KEYDEFAULTPETS"}
+{ "a": 1, "b": {"c": "}"} }|{KEYDEFAULTPETS","a":1,"b":{"c":"}"}}
+{"a":1,"terminal.integrated.fontFamily": "Hack, \"Fira\"","z":2}|{"a":1,KEYHack,\"Fira\"PETS","z":2}
+{"terminal.integrated.fontFamily": "Menlo, monospace, 'StatusPet3 Cat', 'StatusPet3 Bunny', 'StatusPet3 Panda', 'StatusPet3 Redpanda', 'StatusPet3 Penguin', 'StatusPet3 Capybara', 'StatusPet3 Otter'"}|{KEYMenlo,monospacePETS"}
+{"terminal.integrated.fontFamily": "", "editor.fontFamily": "Hack"}|!{KEY","editor.fontFamily":"Hack"}
+{"a":1,"editor.fontFamily":"'JetBrains', monospace"}|{KEY'JetBrains',monospacePETS","a":1,"editor.fontFamily":"'JetBrains',monospace"}
+{"a":1 /* "editor.fontFamily": "x" */}|!{"a":1/*"editor.fontFamily":"x"*/}
+[1]|![1]
+END
+rm -rf "$c"
 # through a pipe it never takes files from the folder it runs in
 mkdir -p "$T/evil/pets" "$T/bin"; : > "$T/evil/pets/cat.txt"; echo 'echo evil' > "$T/evil/statusline.sh"; printf '#!/bin/sh\necho "$*" > "%s/curl"; exit 1\n' "$T" > "$T/bin/curl"; chmod +x "$T/bin/curl"
 (cd "$T/evil" && PATH=$T/bin:$PATH bash < "$R/install.sh" > "$T/out" 2>&1); ! grep -q evil "$HOME/.claude/statusline.sh" || no "a pipe took files from the current folder"
 grep -q codeload.github.com "$T/curl" 2> /dev/null || no "a pipe did not download"
+# updates: a stand-in for curl gives out version B; the status line fetches it once a day, in the background
+A=$(printf 'a%.0s' {1..40}) B=$(printf 'b%.0s' {1..40}); mkdir -p "$T/new/x" "$T/up"; cp -r "$R"/{install.sh,statusline.sh,pet,pets,fonts} "$T/new/x/"; echo $B > "$T/new/x/VERSION"; echo '# version B' >> "$T/new/x/statusline.sh"
+tar -czf "$T/new.tgz" -C "$T/new" x; echo $B > "$T/newest"
+printf '#!/bin/sh\nfor u; do :; done; echo "$u" >> "%s/asked"; case $u in *version.txt) cat "%s/newest" ;; */compare/*) cat "%s/compare" ;; */'$B') cat "%s/new.tgz" ;; *) exit 22 ;; esac\n' "$T" "$T" "$T" "$T" > "$T/up/curl"; echo '{ "status": "ahead" }' > "$T/compare"; chmod +x "$T/up/curl"
+line() { echo '{"model":{"display_name":"Opus"}}' | PATH=$T/up:$PATH COLUMNS=112 "$@" bash "$HOME/.claude/statusline.sh" > "$T/line" 2>&1 && [ "$(wc -l < "$T/line")" -eq 6 ] || { no "a line while updating"; cat "$T/line"; }; }
+is() { local i; for i in {1..60}; do [ "$(cat "$p/version" 2> /dev/null)" = "$1" ] && grep -q '^Installed' "$p/update.log" && return; sleep 1; done; no "$2: $(cat "$p/update.log")"; }
+quiet() { : > "$T/asked"; line "${@:2}"; sleep 2; [ ! -s "$T/asked" ] || no "$1: asked for an update"; }
+pet() { PATH=$T/up:$PATH "$HOME/bin/pet" "$@" 2>&1; }
+bash "$R/install.sh" > "$T/out" 2>&1; [ ! -f "$p/version" ] || no "a clone must not update itself"; quiet "a clone"
+echo $A > "$p/version"; rm -f "$p/update"; echo bunny > "$p/current"; line; is $B "the daily update"
+grep -q 'version B' "$HOME/.claude/statusline.sh" && [ "$(cat "$p/current")" = bunny ] || no "after the update"; quiet "the same day"
+echo $A > "$p/version"; echo 0 > "$p/update"; quiet "a redraw" env STATUSLINE_REDRAW=1; pet update off > /dev/null; quiet "switched off"; [ "$(cat "$p/version")" = $A ] || no "an update although it is off"
+[[ $(pet update) == *Installed* && $(cat "$p/update") == off ]] || no "by hand, and it stays off"; [[ $(pet update) == *'up to date'* ]] || no "up to date"
+for x in '{"status": "behind"}' '{"status": "diverged"}' ''; do echo $A > "$p/version"; echo "$x" > "$T/compare"; [[ $(pet update) == *'does not confirm'* && $(cat "$p/version") == $A ]] || no "a version that GitHub calls '$x'"; done; echo '{ "status": "ahead" }' > "$T/compare"
+pet update on > /dev/null; echo $A > "$p/version"; echo 99999999999 > "$p/update"; rm "$p/update.log"; line; is $B "a date far ahead"
+for x in '' '<html>' "$A x"; do echo "$x" > "$T/newest"; [[ $(pet update) == *'Nothing has changed'* ]] || no "answer '$x'"; done; echo $A > "$T/newest"; [[ $(pet update) == *'Nothing has changed'* && $(cat "$p/version") == $B ]] || no "a download that fails"
 echo "installer, bad $bad, $(bash --version | head -1 | cut -d' ' -f4), $(uname -s)"; exit $((bad > 0))
