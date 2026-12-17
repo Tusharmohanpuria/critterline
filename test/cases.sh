@@ -54,6 +54,16 @@ full='{"session_id":"f","prompt_id":"p","session_name":"demo","model":{"display_
 : > "$T/l.jsonl"; for c in 60 90 112 200; do run "all limits full $c" "$full" $c; done
 head -c 40000 /dev/urandom > "$T/l.jsonl"; run 'log is rubbish' "$full" 112
 printf '{"message":{"content":[{"type":"text","text":"hi"}],"stop_reason":"end_turn"},"type":"assistant"}\n' > "$T/l.jsonl"; run 'log without user' "$full" 112
+# tasks in the background: they are counted from start to end, also when they started long ago, and only once the turn is over
+done='{"session_id":"b","model":{"display_name":"Opus"},"transcript_path":"'$T'/l.jsonl","context_window":{"total_input_tokens":9000,"context_window_size":200000}}'
+end='{"message":{"content":[{"type":"text","text":"hi"}],"stop_reason":"end_turn"},"type":"assistant"}' b1='{"type":"user","toolUseResult":{"stdout":"","backgroundTaskId":"b1"}}' a2='{"type":"user","toolUseResult":{"isAsync":true,"status":"async_launched","agentId":"a2"}}'
+fin() { echo "{\"type\":\"queue-operation\",\"content\":\"<task-notification>\\n<task-id>$1</task-id>\\n<status>completed</status>\"}"; }
+log() { printf '%s\n' "$@" > "$T/l.jsonl"; }
+log "$b1" "$end"; run 'one task' "$done" 112 '1 still running'; log "$b1" "$a2" "$end"; run 'two tasks' "$done" 112 '2 still running'
+{ echo "$b1"; echo "$a2"; fin a2; head -c 90000 /dev/zero | tr '\0' x; echo; echo "$end"; } > "$T/l.jsonl"; run 'a task from long ago' "$done" 112 '1 still running'
+log "$b1" "$a2" "$(fin b1)" "$(fin a2)" "$end"; run 'all tasks ended' "$done" 112 'Done!'
+log "$b1" '{"toolUseResult":{"message":"Successfully stopped task: b1 (sleep)"}}' "$end"; run 'a stopped task' "$done" 112 'Done!'; log "$end"; run 'no tasks' "$done" 112 'Done!'
+log '{"text":"the word \\"backgroundTaskId\\":\\"b9\\" in a chat"}' "$end"; run 'only words about a task' "$done" 112 'Done!'; log "$end"
 Q=$P; P=$T/p; cp -r "$Q" "$P"; for v in 'auto' 'auto 0 cat' 'auto x cat panda' 'auto 5 cat panda' 'auto 5 nosuch' 'dragon' '' 'off' 'cat'; do echo "$v" > "$P/current"; run "current='$v'" "$new" 112; done
 for a in cat panda bunny redpanda penguin capybara otter; do echo $a > "$P/current"; : > "$P/pictures"; run "$a pictures" "$new" 112 'Sleeping...'; rm "$P/pictures"; run "$a blocks" "$new" 112 'Sleeping...'; done
 # "tested" in the file shows the real pictures only in terminals that passed the test; an empty file shows them everywhere

@@ -43,12 +43,12 @@ test('a draft, shell mode and a line of one part are left to the engine', async 
   }
 })
 
-const press = async (run: () => Promise<any>, way: '' | 'back' = '') => {
+const press = async (run: (bash: string) => Promise<any>, way: '' | 'back' = '', bashes = ['bash']) => {
   const did: string[] = []
   await nextPet({
-    bash: async () => 'bash',
+    bashes: async () => bashes,
     session: async () => 's-1',
-    run: argv => { did.push(argv.slice(-2).join(' ').trim()); return run() },
+    run: argv => { did.push(argv.slice(-2).join(' ').trim()); return run(argv[0]!) },
     draw: async text => did.push(`draw ${text}`),
     say: text => did.push(`say ${text}`),
   }, way)
@@ -58,6 +58,12 @@ const press = async (run: () => Promise<any>, way: '' | 'back' = '') => {
 test('the key changes the pet, draws the line and says which one it is', async () => {
   expect(await press(async () => ({ exitCode: 0, stdout: 'new line\n', stderr: 'Pet: panda\n' }))).toEqual(['s-1', 'draw new line', 'say Pet: panda'])
   expect((await press(async () => ({ exitCode: 0, stdout: 'x', stderr: 'Pet: cat' }), 'back'))[0]).toBe('s-1 back')
+})
+
+test('Git Bash is looked for in every usual place', async () => {
+  const only = (there: string) => async (bash: string) => { if (bash !== there) throw new Error('ENOENT'); return { exitCode: 0, stdout: 'x', stderr: 'Pet: cat' } }
+  expect(await press(only('b'), '', ['a', 'b', 'c'])).toEqual(['s-1', 's-1', 'draw x', 'say Pet: cat'])
+  expect((await press(only('d'), '', ['a', 'b'])).pop()).toBe('say The pet did not change: Error: ENOENT')
 })
 
 test('a change that fails says so and draws nothing', async () => {

@@ -15,6 +15,9 @@ case $new in
       '' | auto) trap '' HUP; old=; [ ! -f "$d/version" ] || read -r old < "$d/version"
         new=$(curl -fsSL --max-time 30 https://critterline.tushar.cloud/version.txt) && [[ $new =~ ^[0-9a-f]{40}$ ]] || { echo "critterline.tushar.cloud gave no answer. Nothing has changed."; exit 1; }
         [ "$new" != "$old" ] || { echo "critterline is up to date."; exit; }
+        # only what is on the main branch of the repository and newer than this copy: GitHub also gives out commits of forks
+        on() { [[ $(curl -fsSL --max-time 30 "https://api.github.com/repos/Tusharmohanpuria/critterline/compare/$1?per_page=1&page=2") =~ \"status\":\ *\"$2\" ]]; }
+        on "$new...main" '(ahead|identical)' && { [ -z "$old" ] || on "$old...$new" ahead; } || { echo "GitHub does not confirm the new version. Nothing has changed."; exit 1; }
         t=$(mktemp -d) && trap 'rm -rf "$t"' EXIT && curl -fsSL --max-time 900 "https://codeload.github.com/Tusharmohanpuria/critterline/tar.gz/$new" | tar -xz -C "$t" --strip-components=1 &&
           [ "$(cat "$t/VERSION")" = "$new" ] || { echo "The download did not work. Nothing has changed."; exit 1; }
         bash "$t/install.sh" ;;

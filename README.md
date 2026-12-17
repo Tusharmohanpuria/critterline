@@ -30,11 +30,17 @@ Suggestions are welcome: [open an issue](https://github.com/Tusharmohanpuria/cri
 curl -fsSL https://critterline.tushar.cloud/install.sh | bash
 ```
 
-On Windows run it in Git Bash. If it ends with "One step left", follow that instruction. Then open a new terminal window and start Claude Code. Run the install command again to update.
+In PowerShell on Windows:
+
+```powershell
+irm https://critterline.tushar.cloud/install.ps1 | iex
+```
+
+That sets up everything. Then open a new terminal window and start Claude Code. It updates itself once a day; `~/bin/pet update` does it now, `~/bin/pet update off` stops it.
 
 If something does not work, [ask Claude](https://critterline.tushar.cloud/#help).
 
-It needs bash 4.3 or newer (on a Mac, run `brew install bash` first, with [Homebrew](https://brew.sh); the installer finds it). The installer changes files for your user only: `~/.claude/statusline.sh`, `~/.claude/statusline-pets`, `~/bin/pet`, the `statusLine` setting, seven fonts and, on Windows, the font list of Windows Terminal. Your old status line, `pet` command and settings are copied to `~/.claude/backups` first.
+It needs bash 4.3 or newer (a Mac gets it with [Homebrew](https://brew.sh), the installer does that) and on Windows [Git](https://git-scm.com/downloads/win). The installer changes files for your user only: `~/.claude/statusline.sh`, `~/.claude/statusline-pets`, `~/bin/pet`, the `statusLine` setting, seven fonts, the plugin `pet-bar` with the keys, and the font lists of VS Code's terminal and Windows Terminal. Your old status line, `pet` command and settings are copied to `~/.claude/backups` first.
 
 ## Change the pet
 
@@ -46,7 +52,7 @@ It needs bash 4.3 or newer (on a Mac, run `brew install bash` first, with [Homeb
 | `! ~/bin/pet blocks` / `pictures` | simple drawings for any terminal, or the real pictures |
 | `! ~/bin/pet off` | hides it, the numbers stay |
 
-**With keys:** this Claude Code plugin changes the pet with <kbd>Ctrl</kbd>+<kbd>↑</kbd> and <kbd>Ctrl</kbd>+<kbd>↓</kbd>. A Mac keeps those keys for itself: there, press <kbd>Ctrl</kbd>+<kbd>X</kbd> and then <kbd>N</kbd> (next) or <kbd>L</kbd> (the last one). The keys can be changed in its settings.
+**With keys:** this Claude Code plugin changes the pet with <kbd>Ctrl</kbd>+<kbd>↑</kbd> and <kbd>Ctrl</kbd>+<kbd>↓</kbd>. A Mac and VS Code keep those keys for themselves: there, press <kbd>Ctrl</kbd>+<kbd>X</kbd> and then <kbd>N</kbd> (next) or <kbd>L</kbd> (the last one). For keys of your own, type `/plugin configure pet-bar@critterline`, for example `f6` or `alt+n`.
 
 ```
 /plugin install pet-bar --marketplace Tusharmohanpuria/critterline
@@ -63,13 +69,13 @@ It needs bash 4.3 or newer (on a Mac, run `brew install bash` first, with [Homeb
 
 ## Fast and private
 
-- Pure bash. It starts `tail`, now and then a few small tools, and `git` at most every 10 seconds; nothing keeps running between redraws. On Windows one redraw takes about 0.1 seconds, half of that Git Bash starting. On Linux it took about 15 milliseconds.
-- It uses no tokens and sends nothing anywhere. The pet reads the end of the chat log on your own computer.
+- Pure bash. It starts `tail`, now and then a few small tools, and `git` at most every 10 seconds; nothing keeps running between redraws, apart from the download of a new version. On Windows one redraw takes about 0.1 seconds, half of that Git Bash starting. On Linux it took about 15 milliseconds.
+- It uses no tokens, and your chats stay on your computer: the pet reads the end of the chat log there. Once a day it asks critterline.tushar.cloud and GitHub for the newest version, nothing else. `pet update off` stops that.
 - It saves a few small files in `~/.claude/statusline-state`, readable only by you, and only when a value changed.
 
 ## Pictures in the terminal
 
-The real pictures are on by default in Windows Terminal, the Mac's Terminal, iTerm2 3.7.3 or newer, Ghostty and kitty, and on Linux also in GNOME Terminal, Ptyxis, Xfce Terminal, Alacritty, WezTerm and Konsole 25.12 or newer. Ghostty, kitty and iTerm2 get image files, the others colour fonts. Other terminals, such as VS Code and Git Bash's own window, get simple drawings. To try the pictures anyway: `~/bin/pet pictures`. If you see boxes or an empty space instead of a pet: `~/bin/pet blocks`. Inside tmux, screen or zellij, or over SSH, Ghostty, kitty and iTerm2 show the drawings too.
+The real pictures are on by default in Windows Terminal, the Mac's Terminal, iTerm2 3.7.3 or newer, Ghostty and kitty, and on Linux also in GNOME Terminal, Ptyxis, Xfce Terminal, Alacritty, WezTerm and Konsole 25.12 or newer. VS Code shows them too: the installer adds the fonts to the font list of its terminal. Ghostty, kitty and iTerm2 get image files, the others colour fonts. Other terminals, such as Cursor and Git Bash's own window, get simple drawings. To try the pictures anyway: `~/bin/pet pictures`. If you see boxes or an empty space instead of a pet: `~/bin/pet blocks`. Inside tmux, screen or zellij, or over SSH, Ghostty, kitty and iTerm2 show the drawings too.
 
 ## Remove
 
@@ -83,7 +89,7 @@ Delete the `statusLine` entry in `~/.claude/settings.json`, then `~/.claude/stat
 
 **What is a good status line for Claude Code?** critterline fits if you want context, cost, plan limits and git ready to use, plus a pet that makes waiting nicer. If you would rather arrange your own widgets, look at [ccstatusline](https://github.com/sirmalloc/ccstatusline). The [status line guide](https://critterline.tushar.cloud/claude-code-status-line/) shows how to write your own.
 
-**Does it use tokens?** No. It runs on your own computer, and nothing is sent anywhere.
+**Does it use tokens?** No. It runs on your own computer, and your chats stay there.
 
 **The status line does not show up.** Accept the trust prompt for the folder and open a new terminal window. The guide has a list of things to check.
 

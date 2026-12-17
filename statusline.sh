@@ -169,7 +169,7 @@ if [ -n "$W7" ] && [ -n "$R7" ]; then
   if ((R7 > rs + 3600)); then day=$TODAY rs=$R7 from=0 last=$W7      # a new week
   elif ((R7 < rs - 3600 || W7 < last)); then W7=$last R7=$rs; fi     # an old number
   if [ "$day" != "$TODAY" ] && [ -z "$STATUSLINE_REDRAW" ]; then day=$TODAY from=$last      # once a day: forget sessions older than two weeks
-    find "$ST/statusline-in" "$ST/statusline-images" "$ST/statusline-cost" "$ST/statusline-git" -type f -mtime +14 -delete > /dev/null 2>&1 &
+    find "$ST/statusline-in" "$ST/statusline-images" "$ST/statusline-cost" "$ST/statusline-git" "$ST/statusline-bg" -type f -mtime +14 -delete > /dev/null 2>&1 &
   fi
   last=$W7
   put "$ST/usage-day.txt" "$day $rs $from $last" "$old"
@@ -192,6 +192,8 @@ fi
 read_chat() {
   local LC_ALL=C IFS=$'\n' T= line i; local -a lines; state= tool= cmd= said= failed= doing=
   IFS= read -r -N 24000 -u 3 T; exec 3<&-
+  # a task in the background leaves its number in the log; from then on it is worth looking for at the end of a turn
+  [ "$bg" = 1 ] || [[ $T != *'"backgroundTaskId":"'* && $T != *'"status":"async_launched"'* ]] || { put "$BG" 1; bg=1; }
   set -f; lines=($T); set +f
   for ((i = ${#lines[@]} - 1; i >= 0; i--)); do line=${lines[i]}
     if [[ $line == *'"type":"tool_use"'* ]]; then
@@ -207,9 +209,18 @@ read_chat() {
     elif [[ $line == *'"type":"user","message"'* ]]; then state=${state:-think}
     elif [ -z "$said" ] && [[ $line =~ \"lastPrompt\":\"([^\"]*) ]]; then said=${BASH_REMATCH[1],,}; fi
   done; }
+# how many tasks in the background have started and not ended -> TASKS
+count_tasks() {
+  local x; local -A open=()
+  while IFS= read -r x; do case $x in
+    '"backgroundTaskId":"'* | '"async_launched","agentId":"'*) x=${x%\"}; open[${x##*\"}]=1 ;;
+    *) x=${x%%</*}; x=${x##*[> ]}; unset "open[$x]" ;; esac
+  done < <(tail -c 4000000 "$LOG" 2>/dev/null | LC_ALL=C grep -oE '"backgroundTaskId":"[A-Za-z0-9_-]+"|"async_launched","agentId":"[A-Za-z0-9_-]+"|<task-id>[A-Za-z0-9_-]+</task-id>|stopped task: [A-Za-z0-9_-]+')
+  TASKS=${#open[@]}; }
 CAT=
 if [ -f "$PICS" ]; then
-  [ -n "$LOG" ] && read_chat
+  TASKS=0 bg= BG=$ST/statusline-bg/${SID//[^A-Za-z0-9-]/_}; [ -f "$BG" ] && read -r bg < "$BG"
+  [ -n "$LOG" ] && read_chat; [ "$state" = rest ] && [ "$bg" = 1 ] && { count_tasks; ((TASKS)) || put "$BG" 0; }
   feel() { MOOD=$1 CATC=$2 SAY=${3^}; }                                  # which picture, colour, words
   feel 0 $CYAN 'hmm...'; [ -z "$state" ] && ((TOK == 0)) && feel 20 $BLUE 'sleeping...'      # a new chat
   case $state in
@@ -218,6 +229,7 @@ if [ -f "$PICS" ]; then
       elif [[ $said =~ good\ night|(go|going)\ to\ sleep ]]; then feel 20 $BLUE 'good night, zzz'
       elif [[ $said =~ wrong|not\ work|broken|\ bad|ugly|shit|still\ (not|fail) ]]; then feel 18 $YELLOW 'sorry! better now?'
       elif [[ $said =~ ^(hi|hey|hello|good\ morning)($|[^a-z]) ]]; then feel 19 $GREEN 'hello!'
+      elif ((TASKS)); then feel 13 $CYAN "$TASKS still running"
       elif ((${OVER:-0})); then feel 23 $RED "over today's share"
       elif ((PCT >= 60)); then feel 22 $YELLOW 'so full... new session?'
       elif ((COST - ${c0:-$COST} >= 500)); then feel 21 $YELLOW 'that was pricey!'
