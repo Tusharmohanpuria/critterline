@@ -13,7 +13,7 @@ main() { # $1: this file, empty when it comes through a pipe
       [ ! -f "$1" ] || exec "$n" "$1"
       s=$(curl -fsSL https://critterline.tushar.cloud/install.sh); exec "$n" -c "$s"
     done
-    echo "This needs bash 4.3 or newer. On a Mac: run brew install bash, then run the same command again."; exit 1
+    echo "This needs bash 4.3 or newer, and this is $BASH_VERSION. On a Mac: run brew install bash, then run the same command again. On Linux: update bash."; exit 1
   fi
   local d=$HOME/.claude from= tmp= win= c l t f F a; local p=$d/statusline-pets b
   b=$d/backups/critterline-$(date +%Y%m%d-%H%M%S); case $(uname -s) in MINGW* | MSYS* | CYGWIN*) win=1 ;; esac
@@ -41,7 +41,7 @@ main() { # $1: this file, empty when it comes through a pipe
   if [ -n "$win" ]; then F=$(cygpath "$LOCALAPPDATA")/Microsoft/Windows/Fonts
   elif [ "$(uname -s)" = Darwin ]; then F=$HOME/Library/Fonts; else F=${XDG_DATA_HOME:-$HOME/.local/share}/fonts; fi
   mkdir -p "$F"
-  for a in "$from"/fonts/*.ttf; do f=$F/${a##*/}; cmp -s "$a" "$f" || cp "$a" "$f" || echo "${a##*/} is in use: close the terminals and run this again."; done
+  for a in "$from"/fonts/*.ttf; do f=$F/${a##*/}; cmp -s "$a" "$f" 2> /dev/null || cp "$a" "$f" || echo "${a##*/} is in use: close the terminals and run this again."; done
   if [ -n "$win" ]; then
     PET_BACKUP=$(cygpath -w "$b") powershell.exe -NoProfile -Command - <<'END_PS'
 $k = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts'; if (-not (Test-Path $k)) { New-Item $k -Force | Out-Null }
@@ -57,6 +57,7 @@ END_PS
   fi
   # an update keeps the choice made with pet; the installer of version 1.0.0 left an empty file on Windows, which is replaced
   [ -f "$p/blocks" ] || [ -s "$p/pictures" ] || { [ -z "$win" ] && [ -f "$p/pictures" ]; } || echo tested > "$p/pictures"
+  if [ -z "$win" ] && [[ $(uname -r) == *[Mm]icrosoft* ]]; then echo "This is Linux inside Windows (WSL). If you use Claude Code in Windows itself, run the command in Git Bash too."; fi
   echo "Installed. Open a new terminal window and start Claude Code. Replaced files are in $b"
 }
 main "${BASH_SOURCE[0]:-}"
