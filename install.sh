@@ -23,8 +23,8 @@ vscode() {
     m=${t#*\{}; [[ $m =~ ^[[:space:]]*\} ]] && r= || r=,
     t="{"$'\n'"    $k: \"$v$x\"$r$m"
   fi
-  r=${s%/settings.json}; r=${r##*/}; [ "$r" != User ] || r=
-  [ ! -f "$s" ] || cp "$s" "$w/vscode-settings${r:+-$r}.json"
+  r=${s##*/Code}; r=${r%/settings.json}; r=${r/\/User/}; r=${r/\/profiles\//-}      # nothing, " - Insiders" or "-" and the name of the profile
+  [ ! -f "$s" ] || cp "$s" "$w/vscode-settings${r// /}.json"
   printf '%s\n' "$t" > "$s"
 }
 main() { # $1: this file, empty when it comes through a pipe
@@ -104,9 +104,9 @@ END_PS
     echo "Terminals that passed the test show the real pictures, others simple drawings. To choose: ~/bin/pet pictures or ~/bin/pet blocks"
   fi
   if [ -n "$win" ]; then f=$(cygpath "$APPDATA"); elif [ "$(uname -s)" = Darwin ]; then f="$HOME/Library/Application Support"; else f=${XDG_CONFIG_HOME:-$HOME/.config}; fi
-  rm -f "$p/vscode"; if [ -n "$ok" ] && [ -d "$f/Code/User" ]; then r=1      # a profile of VS Code has settings of its own
-    for a in "$f/Code/User/settings.json" "$f"/Code/User/profiles/*/settings.json; do [[ $a == */profiles/* && ! -f $a ]] || vscode "$a" "$b" || { r=; echo "These settings of VS Code stay as they are, so the pet is a simple drawing there: $a"; }; done
-    [ -z "$r" ] || : > "$p/vscode"; fi
+  rm -f "$p/vscode" "$p/vscode-insiders"; for v in Code "Code - Insiders"; do [ -n "$ok" ] && [ -d "$f/$v/User" ] || continue; r=1      # a profile of VS Code has settings of its own
+    for a in "$f/$v/User/settings.json" "$f/$v"/User/profiles/*/settings.json; do [[ $a == */profiles/* && ! -f $a ]] || vscode "$a" "$b" || { r=; echo "These settings of VS Code stay as they are, so the pet is a simple drawing there: $a"; }; done
+    [ -z "$r" ] || if [ "$v" = Code ]; then : > "$p/vscode"; else : > "$p/vscode-insiders"; fi; done
   rm -f "$d"/statusline-state/statusline-new-*.txt      # the line for the next new chat has the letters of the old fonts
   # an update keeps the choice made with pet; the installer of version 1.0.0 left an empty file on Windows, which is replaced
   [ -f "$p/blocks" ] || [ -s "$p/pictures" ] || { [ -z "$win" ] && [ -f "$p/pictures" ]; } || echo tested > "$p/pictures"

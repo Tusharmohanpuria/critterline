@@ -75,7 +75,7 @@ It needs bash 4.3 or newer (a Mac gets it with [Homebrew](https://brew.sh), the 
 
 ## Pictures in the terminal
 
-The real pictures are on by default in Windows Terminal, the Mac's Terminal, iTerm2 3.7.3 or newer, Ghostty and kitty, and on Linux also in GNOME Terminal, Ptyxis, Xfce Terminal, Alacritty, WezTerm and Konsole 25.12 or newer. VS Code shows them too: the installer adds the fonts to the font list of its terminal. Ghostty, kitty and iTerm2 get image files, the others colour fonts. Other terminals, such as Cursor and Git Bash's own window, get simple drawings. To try the pictures anyway: `~/bin/pet pictures`. If you see boxes or an empty space instead of a pet: `~/bin/pet blocks`. Inside tmux, screen or zellij, or over SSH, Ghostty, kitty and iTerm2 show the drawings too.
+The real pictures are on by default in Windows Terminal, the Mac's Terminal, iTerm2 3.7.3 or newer, Ghostty and kitty, and on Linux also in GNOME Terminal, Ptyxis, Xfce Terminal, Alacritty, WezTerm and Konsole 25.12 or newer. VS Code and VS Code Insiders show them too: the installer adds the fonts to the font list of their terminals. Ghostty, kitty and iTerm2 get image files, the others colour fonts. Other terminals, such as Cursor and Git Bash's own window, get simple drawings. To try the pictures anyway: `~/bin/pet pictures`. If you see boxes or an empty space instead of a pet: `~/bin/pet blocks`. Inside tmux, screen or zellij, or over SSH, Ghostty, kitty and iTerm2 show the drawings too.
 
 ## Remove
 

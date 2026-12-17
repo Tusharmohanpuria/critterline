@@ -80,6 +80,10 @@ none|{KEYDEFAULTPETS"}
 {"files.exclude": {"**/*.pyc": true, "a\"/*": 1}, "b": 2}|{KEYDEFAULTPETS","files.exclude":{"**/*.pyc":true,"a\"/*":1},"b":2}
 {"files.exclude": {"**/*.pyc": true} /* "x" */}|!{"files.exclude":{"**/*.pyc":true}/*"x"*/}
 END
+# VS Code Insiders has a folder of its own; what happens to one of the two says nothing about the other
+mkdir -p "$c/Code - Insiders/User"; echo '[1]' > "$e"; echo '{"b": 2}' > "$c/Code - Insiders/User/settings.json"; bash "$R/install.sh" > "$T/out" 2>&1 || no "Insiders: rc $?"
+grep -q "StatusPet4 Cat" "$c/Code - Insiders/User/settings.json" && [ -f "$p/vscode-insiders" ] && [ ! -f "$p/vscode" ] || no "VS Code Insiders"
+b=$(ls -d "$HOME"/.claude/backups/critterline-*/ | tail -1); [ "$(cat "${b}vscode-settings-Insiders.json")" = '{"b": 2}' ] || no "no copy of the settings of Insiders"; rm -rf "$c/Code - Insiders"
 # a profile of VS Code has settings of its own: each gets the fonts, and one that stays as it is keeps the drawings everywhere
 rm -rf "$c/Code"; mkdir -p "$c/Code/User/profiles/-7f84" "$c/Code/User/profiles/empty"; echo '{"editor.fontFamily": "Hack"}' | tee "$e" > "$c/Code/User/profiles/-7f84/settings.json"
 bash "$R/install.sh" > "$T/out" 2>&1 || no "profiles: rc $?"; [ "$(grep -l "StatusPet4 Cat" "$e" "$c"/Code/User/profiles/*/settings.json | wc -l)" -eq 2 ] && [ -f "$p/vscode" ] && [ ! -e "$c/Code/User/profiles/empty/settings.json" ] || no "the settings of a profile"
