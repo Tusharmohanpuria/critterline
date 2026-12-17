@@ -62,7 +62,7 @@ shows() { # $1 real or drawn, then the terminal's variables
   printf '%s' "$new" | env -u TERM_PROGRAM -u VTE_VERSION -u ALACRITTY_WINDOW_ID -u KITTY_WINDOW_ID -u KONSOLE_VERSION -u WT_SESSION -u TERMINAL_EMULATOR "$@" COLUMNS=112 STATUSLINE_STATE="$T/st" STATUSLINE_PETS="$P" bash "$X" > "$T/o" 2> "$T/e"
   LC_ALL=C grep -q $'\xf4\x80' "$T/o" && got=real; [ "$got" = "$want" ] && [ ! -s "$T/e" ] || { ((bad++)); echo "BAD pictures '$(cat "$P/pictures")' with $*: $got $(head -c 160 "$T/e")"; }; }
 echo cat > "$P/current"; echo tested > "$P/pictures"
-if [[ $OSTYPE == msys* ]]; then
+if [[ $(uname -s) == MINGW* ]]; then
 { : < /c/Windows/System32/config; } 2> /dev/null || shows real A=1      # for an administrator this is the old console
 shows real WT_SESSION=x
 for v in TERM_PROGRAM=mintty 'TERM_PROGRAM=mintty WT_SESSION=x' TERM_PROGRAM=WezTerm TERM_PROGRAM=vscode ALACRITTY_WINDOW_ID=1 TERMINAL_EMULATOR=JetBrains-JediTerm; do shows drawn $v; done
@@ -71,7 +71,7 @@ shows real TERM_PROGRAM=Apple_Terminal; ! grep -q '8;2;' "$T/o" || { ((bad++)); 
 for v in KONSOLE_VERSION=251203 VTE_VERSION=7600 ALACRITTY_WINDOW_ID=1 'TERM_PROGRAM=tmux VTE_VERSION=7600'; do shows real $v; done
 for v in A=1 TERM_PROGRAM=other TERM_PROGRAM=tmux TERM_PROGRAM=vscode 'TERM_PROGRAM=vscode VTE_VERSION=7600' 'TERM_PROGRAM=ghostty VTE_VERSION=7600' KITTY_WINDOW_ID=1 'KITTY_WINDOW_ID=1 VTE_VERSION=7600' KONSOLE_VERSION=230805 KONSOLE_VERSION=x 'KONSOLE_VERSION=230805 VTE_VERSION=7600'; do shows drawn $v; done
 [[ $OSTYPE == linux* ]] && shows real TERM_PROGRAM=WezTerm || shows drawn TERM_PROGRAM=WezTerm; fi
-t=$'\e[39m'; [[ $OSTYPE == msys* ]] && t=$'\e[38;5;255m'; ((n++)); grep -qF "$t" "$T/o" || { ((bad++)); echo 'BAD the colour of the text'; }
+t=$'\e[39m'; [[ $(uname -s) == MINGW* ]] && t=$'\e[38;5;255m'; ((n++)); grep -qF "$t" "$T/o" || { ((bad++)); echo 'BAD the colour of the text'; }
 : > "$P/pictures"; shows real WT_SESSION=x; shows real WT_SESSION=x TERM_PROGRAM=other; shows drawn TERM_PROGRAM=vscode; rm "$P/pictures"
 rm -rf "$P"; run 'no pets folder' "$new" 112; P=$Q; : > "$T/file"; ST=$T/file run 'state folder cannot be made' "$full" 112
 echo "cases $n, bad $bad, bash $BASH_VERSION, $(uname -s)"; rm -rf "$T"

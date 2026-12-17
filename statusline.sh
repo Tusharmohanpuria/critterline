@@ -28,8 +28,9 @@ OLD=; [ -z "$WT_SESSION" ] && { : < /c/Windows/System32/config; } 2>/dev/null &&
 # The file "pictures" turns the real pictures on. With the word "tested" in it (the installer's choice) only terminals that
 # passed the test show them: kitty and Konsole before 25.12 draw the colour fonts as grey shapes, Git Bash's own window and WezTerm on a Mac
 # as boxes. Windows Terminal has no name in TERM_PROGRAM, and WT_SESSION is missing when Windows opens it for another program.
+WIN=; [[ $OSTYPE == msys* || $OSTYPE == cygwin* ]] && WIN=1      # Git Bash says msys, from bash 5.3 on cygwin
 REAL=; [ -f "$PETS/pictures" ] && { read -r REAL < "$PETS/pictures"; REAL=${REAL:-on}; }
-if [ "$REAL" = tested ] && [[ $OSTYPE == msys* ]]; then [ -z "$TERM_PROGRAM$ALACRITTY_WINDOW_ID$TERMINAL_EMULATOR" ] || REAL=
+if [ "$REAL" = tested ] && [ -n "$WIN" ]; then [ -z "$TERM_PROGRAM$ALACRITTY_WINDOW_ID$TERMINAL_EMULATOR" ] || REAL=
 elif [ "$REAL" = tested ]; then
   case $TERM_PROGRAM in Apple_Terminal) ;; WezTerm) [[ $OSTYPE == linux* ]] || REAL= ;; '' | tmux) [ -n "$VTE_VERSION$ALACRITTY_WINDOW_ID$KONSOLE_VERSION" ] || REAL= ;; *) REAL= ;; esac
   [ -z "$KITTY_WINDOW_ID" ] && [[ ${KONSOLE_VERSION:-251200} =~ ^[0-9]{6}$ ]] && ((10#${KONSOLE_VERSION:-251200} >= 251200)) || REAL=; fi
@@ -85,7 +86,7 @@ PCT=0; ((SIZE > 0)) && PCT=$((TOK * 100 / SIZE))
 E=$'\033['; RESET="${E}0m"; LABEL="${E}38;5;255m"; CYAN="${E}38;5;39m"; PINK="${E}38;5;213m"; GREY="${E}38;5;240m"
 BLUE="${E}38;5;75m"; GITC="${E}1;38;5;51m"; GREEN="${E}38;5;42m"; YELLOW="${E}38;5;221m"; RED="${E}38;5;203m"
 # Linux and the Mac often have white terminals: the terminal's own text colour, and a darker yellow and git colour
-[[ $OSTYPE == msys* ]] || LABEL="${E}39m" YELLOW="${E}38;5;172m" GITC="${E}1;38;5;31m"
+[ -n "$WIN" ] || LABEL="${E}39m" YELLOW="${E}38;5;172m" GITC="${E}1;38;5;31m"
 SEP="$GREY · $RESET"; GUTTER='▎'
 
 short() { # $1 number -> REPLY, like 340k or 1.0m
