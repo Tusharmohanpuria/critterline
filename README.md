@@ -32,7 +32,7 @@ curl -fsSL https://critterline.tushar.cloud/install.sh | bash
 
 On Windows run it in Git Bash. If it ends with "One step left", follow that instruction. Then open a new terminal window and start Claude Code. Run the install command again to update.
 
-It needs bash 4.3 or newer (on a Mac: `brew install bash`). The installer changes files for your user only: `~/.claude/statusline.sh`, `~/.claude/statusline-pets`, `~/bin/pet`, the `statusLine` setting, seven fonts and, on Windows, the font list of Windows Terminal. Your old status line, `pet` command and settings are copied to `~/.claude/backups` first.
+It needs bash 4.3 or newer (on a Mac, run `brew install bash` first; the installer finds it). The installer changes files for your user only: `~/.claude/statusline.sh`, `~/.claude/statusline-pets`, `~/bin/pet`, the `statusLine` setting, seven fonts and, on Windows, the font list of Windows Terminal. Your old status line, `pet` command and settings are copied to `~/.claude/backups` first.
 
 ## Change the pet
 

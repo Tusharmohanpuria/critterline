@@ -13,7 +13,7 @@ case $new in
     [ $# -gt 0 ] || set -- "${all[@]}"
     echo "auto $every $*" > "$d/current"; echo "A new pet every $every minutes: $*"; exit ;;
   "") new=${all[0]}; for i in "${!all[@]}"; do [ "${all[i]}" = "$now" ] && new=${all[(i + 1) % ${#all[@]}]}; done ;;
-  back) new=${all[-1]}; for i in "${!all[@]}"; do [ "${all[i]}" = "$now" ] && new=${all[(i - 1 + ${#all[@]}) % ${#all[@]}]}; done ;;
+  back) new=${all[${#all[@]} - 1]}; for i in "${!all[@]}"; do [ "${all[i]}" = "$now" ] && new=${all[(i - 1 + ${#all[@]}) % ${#all[@]}]}; done ;;
 esac
 [ "$new" = off ] || [[ " ${all[*]} " == *" $new "* ]] || { echo "No pet called $new. There are: ${all[*]}, auto, off"; exit 1; }
 echo "$new" > "$d/current"; echo "Pet: $new"
