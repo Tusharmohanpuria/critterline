@@ -117,7 +117,7 @@ for v in /usr/share/cursor/cursor /Applications/Cursor.app/Contents/MacOS/Cursor
 letters() { LC_ALL=C grep -q $'\xf3\xb2[\x80-\x97]' "$T/o" && echo -n quick; LC_ALL=C grep -q $'\xf3\xb2[\x98-\xae]' "$T/o" && echo -n strong; }
 shows real TERM_PROGRAM=vscode "$N=/usr/share/code/code"; [ "$(letters)" = strong ] || { ((bad++)); echo "BAD letters in VS Code: $(letters)"; }
 : > "$P/pictures"; shows real WT_SESSION=x; [ "$(letters)" = quick ] || { ((bad++)); echo "BAD letters outside VS Code: $(letters)"; }; echo tested > "$P/pictures"
-: > "$P/pictures"; shows real TERM_PROGRAM=WezTerm; [ "$(letters)" = strong ] || { ((bad++)); echo "BAD letters in WezTerm: $(letters)"; }; echo tested > "$P/pictures"
+: > "$P/pictures"; shows real TERM_PROGRAM=WezTerm WT_SESSION=x; [ "$(letters)" = strong ] || { ((bad++)); echo "BAD letters in WezTerm: $(letters)"; }; echo tested > "$P/pictures"
 for x in cat panda bunny redpanda penguin capybara otter; do [ "$(wc -l < "$P/real/$x.txt")" = "$(wc -l < "$P/real/code/$x.txt")" ] && [ "$(wc -m < "$P/real/$x.txt")" = "$(wc -m < "$P/real/code/$x.txt")" ] || { ((bad++)); echo "BAD the two texts of $x differ"; }; done
 shows drawn TERM_PROGRAM=vscode "$N=/usr/share/code/code" SSH_CONNECTION=x; rm "$P/pictures"; shows drawn TERM_PROGRAM=vscode "$N=/usr/share/code/code"; rm "$P/vscode"
 rm -rf "$P"; run 'no pets folder' "$new" 112; P=$Q; : > "$T/file"; ST=$T/file run 'state folder cannot be made' "$full" 112
