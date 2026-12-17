@@ -50,6 +50,10 @@ END
     for i in {1..100}; do [ -f "$T/held" ] && return; sleep 0.2; done; no "the font is not held"; }
   hold 'Read, Delete'; ! cp "$R/fonts/StatusPet4-cat.ttf" "$f" 2> /dev/null || no "the font was not in use"
   bash "$R/install.sh" > "$T/out" 2>&1 && grep -q '^Installed' "$T/out" && cmp -s "$R/fonts/StatusPet4-cat.ttf" "$f" || { no "a font in use"; cat "$T/out"; }; : > "$T/go"; wait
+  # Windows had the old one loaded twice or more; now it has the new one, once
+  if [ -n "$CI" ]; then n=$(FONT=$(cygpath -w "$f") powershell.exe -NoProfile -Command "Add-Type -Namespace W -Name F -MemberDefinition '[DllImport(\"gdi32.dll\",CharSet=CharSet.Unicode)]public static extern int AddFontResourceW(string f); [DllImport(\"gdi32.dll\",CharSet=CharSet.Unicode)]public static extern bool RemoveFontResourceW(string f);'; \$n = 0; while (\$n -lt 9 -and [W.F]::RemoveFontResourceW(\$env:FONT)) { \$n++ }; [void][W.F]::AddFontResourceW(\$env:FONT); \$n" | tr -d '\r'); [ "$n" = 1 ] || no "the new font is loaded $n times"; fi
+  [ ! -f "$p/fonts-new" ] || no "a loaded font still waits"; mv "$f" "$F/../cat.$RANDOM"; echo other > "$f"; PATH=$T/nops:$PATH bash "$R/install.sh" > "$T/out" 2>&1; grep -q StatusPet4-cat.ttf "$p/fonts-new" || no "a font that Windows did not load is forgotten"
+  bash "$R/install.sh" > "$T/out" 2>&1 && [ ! -f "$p/fonts-new" ] || no "the font is not loaded by the next run"
   hold Read; ! bash "$R/install.sh" > "$T/out" 2>&1 && grep -q 'StatusPet4-cat.ttf could not be replaced' "$T/out" && ! grep -q '^Installed' "$T/out" && [ -s "$f" ] && [ ! -f "$p/pictures" ] || { no "a font that stays"; cat "$T/out"; }; : > "$T/go"; wait
   bash "$R/install.sh" > "$T/out" 2>&1 && cmp -s "$R/fonts/StatusPet4-cat.ttf" "$f" && [ "$(ls -d "$HOME"/.claude/backups/critterline-*/fonts | wc -l)" -le 1 ] && [ -f "$p/pictures" ] || { no "the font after its window is closed"; cat "$T/out"; }
 fi
@@ -67,7 +71,9 @@ l=$HOME/.local/bin/pet; says() { bash "$R/install.sh" > "$T/out" 2>&1 || no "pet
 rm -f "$l"; says '~/bin/pet'; [ ! -e "$l" ] || no "pet linked into a folder outside the PATH"
 PATH=$HOME/bin:$Q; says pet; [ ! -e "$l" ] || no "pet linked without need"
 if ! command -v cygpath > /dev/null; then PATH=$HOME/.local/bin:$Q; says pet; [ "$(PATH=$HOME/.local/bin:$Q pet cat)" = "Pet: cat" ] || no "pet through ~/.local/bin"; says pet
-  rm "$l"; echo mine > "$l"; says '~/bin/pet'; [ "$(cat "$l")" = mine ] || no "another program called pet is gone"; rm "$l"; fi; PATH=$Q
+  rm "$l"; echo mine > "$l"; says '~/bin/pet'; [ "$(cat "$l")" = mine ] || no "another program called pet is gone"; rm "$l"
+  mkdir -p "$T/other"; printf '#!/bin/sh\necho mine\n' > "$T/other/pet"; chmod +x "$T/other/pet"; PATH=$HOME/.local/bin:$Q:$T/other; says '~/bin/pet'; [ ! -e "$l" ] && [ "$(pet)" = mine ] || no "pet answers for another program"
+  PATH=$T/other:$HOME/bin:$Q; says '~/bin/pet'; fi; PATH=$Q
 echo panda > "$HOME/.claude/statusline-pets/current"; a=$(j); bash "$R/install.sh" > "$T/out" 2>&1 || no "second run: rc $?"
 [ "$a" = "$(j)" ] || no "the second run changed the settings"; [ "$("$HOME/bin/pet" back)" = "Pet: cat" ] || no "an update lost the chosen pet"
 [ "$("$HOME/bin/pet" capybara)" = "Pet: capybara" ] || no "pet capybara"

@@ -76,9 +76,11 @@ main() { # $1: this file, empty when it comes through a pipe
   elif [ "$(uname -s)" = Darwin ]; then F=$HOME/Library/Fonts; else F=${XDG_DATA_HOME:-$HOME/.local/share}/fonts; fi
   mkdir -p "$F"
   rm -rf "$d"/backups/critterline-*/fonts 2> /dev/null || true      # replaced fonts of the last time, 17 MB; Windows keeps one that a window still uses
+  n=$(cat "$p/fonts-new" 2> /dev/null) || n=      # new fonts that Windows has not loaded yet, also from a run that was cut short
   for a in "$from"/fonts/*.ttf; do f=$F/${a##*/}; ! cmp -s "$a" "$f" 2> /dev/null || continue
     m=; if [ -n "$win" ] && [ -f "$f" ]; then m=$b/fonts/${a##*/}; mkdir -p "$b/fonts"; mv "$f" "$m" 2> /dev/null || m=; fi      # Windows does not overwrite a font in use, but moves it
-    if cp "$a" "$f"; then n="$n ${a##*/}"; else ok=; [ -z "$m" ] || mv "$m" "$f" || true; echo "${a##*/} could not be replaced."; fi; done
+    [ -z "$win" ] || { n="$n ${a##*/}"; echo "$n" > "$p/fonts-new"; }
+    cp "$a" "$f" || { ok=; [ -z "$m" ] || mv "$m" "$f" || true; echo "${a##*/} could not be replaced."; }; done
   if [ -n "$win" ]; then
     cat > "$b/fonts.ps1" <<'END_PS'      # run as a file: through a pipe, Windows PowerShell can cut a long line in two
 $ErrorActionPreference = 'Stop'
@@ -87,7 +89,7 @@ Add-Type -Namespace W -Name F -MemberDefinition '[DllImport("gdi32.dll",CharSet=
 $list = @(); foreach ($f in Get-ChildItem "$env:LOCALAPPDATA\Microsoft\Windows\Fonts\StatusPet4-*.ttf") { $a = $f.BaseName.Substring(11); $n = 'StatusPet4 ' + $a.Substring(0,1).ToUpper() + $a.Substring(1); $list += $n; New-ItemProperty $k -Name "$n (TrueType)" -Value $f.FullName -PropertyType String -Force | Out-Null; if (-not $env:PET_TEST_KEY) { if ("$env:PET_NEW " -like "* $($f.Name) *") { for ($i = 0; $i -lt 99 -and [W.F]::RemoveFontResourceW($f.FullName); $i++) { } }; [void][W.F]::AddFontResourceW($f.FullName) } }
 if ($env:PET_NEW -and -not $env:PET_TEST_KEY) { $r = [IntPtr]::Zero; [void][W.F]::SendMessageTimeoutW([IntPtr]0xffff, 0x1D, [IntPtr]::Zero, [IntPtr]::Zero, 2, 1000, [ref]$r) }      # WM_FONTCHANGE, to all windows
 $wt = "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json"
-if (Test-Path $wt) { $x = [IO.File]::ReadAllText($wt); $y = [regex]::Replace(($x -replace ',\s*StatusPet3 \w+', ''), '("face"\s*:\s*")(?!(?:[^"\\]|\\.)*StatusPet4)((?:[^"\\]|\\.)+)"', ('$1$2, ' + ($list -join ', ') + '"'))
+if ($env:PET_OK -and (Test-Path $wt)) { $x = [IO.File]::ReadAllText($wt); $y = [regex]::Replace(($x -replace ',\s*StatusPet3 \w+', ''), '("face"\s*:\s*")(?!(?:[^"\\]|\\.)*StatusPet4)((?:[^"\\]|\\.)+)"', ('$1$2, ' + ($list -join ', ') + '"'))
   # no font chosen yet, as on a new computer: the standard one and the pets, for all profiles
   $face = '"face": "Cascadia Mono, ' + ($list -join ', ') + '"'; $m = [regex]::Match($y, '"defaults"\s*:\s*\{(?:[^{}"]|"(?:[^"\\]|\\.)*"|\{[^{}]*\})*\}')
   if ($m.Success -and $m.Value -notmatch 'StatusPet4') { $o = $m.Value
@@ -101,7 +103,7 @@ foreach ($n in $list) { if (-not (Test-Path (Get-ItemProperty $k).("$n (TrueType
 $o = Get-ItemProperty $k; foreach ($n in $o.PSObject.Properties.Name) { if ($n -like 'StatusPet3 *') { Remove-ItemProperty $k $n } }
 Remove-Item "$env:LOCALAPPDATA\Microsoft\Windows\Fonts\StatusPet3-*.ttf" -ErrorAction SilentlyContinue
 END_PS
-    PET_NEW=$n PET_BACKUP=$(cygpath -w "$b") powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$b/fonts.ps1")" || ok=; rm -f "$b/fonts.ps1"
+    PET_OK=$ok PET_NEW=$n PET_BACKUP=$(cygpath -w "$b") powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$b/fonts.ps1")" && rm -f "$p/fonts-new" || ok=; rm -f "$b/fonts.ps1"
   else
     rm -f "$F"/StatusPet3-*.ttf
     command -v fc-cache > /dev/null && fc-cache -f "$F" || true
@@ -124,11 +126,10 @@ END_PS
   if [[ $v =~ ^[0-9a-f]{40}$ ]]; then echo "$v" > "$p/version"
     if [ "$(cat "$p/update" 2> /dev/null)" != off ]; then echo $(($(date +%s) + 86400)) > "$p/update"; echo "It looks for a new version once a day and installs it. To stop that: ~/bin/pet update off"; fi; fi
   # the plugin with the keys for the pet, once: who removes it later has it removed
-  # a Mac has no ~/bin in its PATH, but most have ~/.local/bin, where Claude Code lives; another program called pet stays
-  a='~/bin/pet'; l=$HOME/.local/bin/pet; if [[ :$PATH: == *":$HOME/bin:"* ]]; then a=pet
-  elif [ -z "$win" ] && [[ :$PATH: == *":$HOME/.local/bin:"* ]]; then
-    [ -e "$l" ] || [ -L "$l" ] || { mkdir -p "${l%/*}" && ln -s "$HOME/bin/pet" "$l"; } || true
-    [ ! "$l" -ef "$HOME/bin/pet" ] || a=pet; fi
+  # a Mac has no ~/bin in its PATH, but most have ~/.local/bin, where Claude Code lives; another program called pet stays the one that answers
+  a='~/bin/pet'; l=$HOME/.local/bin/pet; hash -r
+  if [ -z "$win" ] && [[ :$PATH: == *":$HOME/.local/bin:"* ]] && ! command -v pet > /dev/null && [ ! -e "$l" ] && [ ! -L "$l" ]; then mkdir -p "${l%/*}" && ln -s "$HOME/bin/pet" "$l" || true; hash -r; fi
+  [ ! "$(command -v pet)" -ef "$HOME/bin/pet" ] || a=pet
   echo "To choose a pet: $a penguin. In Claude Code: ! $a penguin"
   # claude can be an alias, or in a folder that only the user's own shell knows
   C=$(command -v claude) || for C in "$HOME/.local/bin/claude" "$HOME/.claude/local/claude" /opt/homebrew/bin/claude /usr/local/bin/claude ""; do [ ! -x "$C" ] || break; done
