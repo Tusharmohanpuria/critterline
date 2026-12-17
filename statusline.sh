@@ -30,8 +30,8 @@ OLD=; [ -z "$WT_SESSION" ] && { : < /c/Windows/System32/config; } 2>/dev/null &&
 # as boxes. Windows Terminal has no name in TERM_PROGRAM, and WT_SESSION is missing when Windows opens it for another program.
 WIN=; [[ $OSTYPE == msys* || $OSTYPE == cygwin* ]] && WIN=1      # Git Bash says msys, from bash 5.3 on cygwin
 REAL=; [ -f "$PETS/pictures" ] && { read -r REAL < "$PETS/pictures"; REAL=${REAL:-on}; }
-# Ghostty, kitty and iTerm2 show image files, without the fonts. The kitten command came with the kitty version that can do it
-IMG=; if [ -n "$REAL" ] && [ -z "$WIN$TMUX" ] && [ -f "$PETS/images/$PET-0.png" ]; then case $TERM_PROGRAM:$TERM in
+# Ghostty, kitty and iTerm2 show image files, without the fonts, but not through tmux, screen or zellij, and not files of another computer. The kitten command came with the kitty version that can do it
+IMG=; if [ -n "$REAL" ] && [ -z "$WIN$TMUX$STY$ZELLIJ$SSH_CONNECTION" ] && [ -f "$PETS/images/$PET-0.png" ]; then case $TERM_PROGRAM:$TERM in
   ghostty:xterm-ghostty) IMG=1 ;;
   iTerm.app:*) [[ $TERM_PROGRAM_VERSION =~ ^([0-9]{1,3})\.([0-9]{1,2}) ]] && ((BASH_REMATCH[1] * 100 + 10#${BASH_REMATCH[2]} >= 307)) && IMG=1 ;;
   :xterm-kitty | kitty:xterm-kitty) [ -n "$KITTY_WINDOW_ID" ] && type -P kitten > /dev/null && IMG=1 ;; esac; fi
