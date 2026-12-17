@@ -22,9 +22,9 @@ for s in none empty '{}' '{"model":"opus"}' '{"statusLine":null,"model":"opus","
 done; done; PATH=$P0
 # Windows Terminal: the fonts of the pets get into its settings, whatever is there already
 if command -v powershell.exe > /dev/null && command -v cygpath > /dev/null; then
-  { echo '$list = "StatusPet4 Cat", "StatusPet4 Panda"; $env:PET_BACKUP = $env:TB'; sed -n '/^if (Test-Path \$wt)/,/^foreach/p' "$R/install.sh" | sed '$d'; } > "$T/wt"; n=0; f='"face":"CascadiaMono,StatusPet4Cat,StatusPet4Panda"'
+  { echo '$list = "StatusPet4 Cat", "StatusPet4 Panda"; $env:PET_BACKUP = $env:TB'; sed -n '/^if (\$env:PET_OK -and (Test-Path \$wt))/,/^foreach/p' "$R/install.sh" | sed '$d'; } > "$T/wt"; n=0; f='"face":"CascadiaMono,StatusPet4Cat,StatusPet4Panda"'
   while IFS='|' read -r from want; do ((n++)); printf '%s' "$from" > "$T/wt.json"
-    for i in 1 2; do { echo '$wt = $env:TW'; cat "$T/wt"; } > "$T/wt.ps1"; TB=$(cygpath -w "$T") TW=$(cygpath -w "$T/wt.json") powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$T/wt.ps1")" > "$T/out" 2>&1 || no "Windows Terminal $n: rc $?"; done
+    for i in 1 2; do { echo '$wt = $env:TW'; cat "$T/wt"; } > "$T/wt.ps1"; PET_OK=1 TB=$(cygpath -w "$T") TW=$(cygpath -w "$T/wt.json") powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$T/wt.ps1")" > "$T/out" 2>&1 || no "Windows Terminal $n: rc $?"; done
     [ "$(tr -d ' \r\n' < "$T/wt.json")" = "${want//FACE/$f}" ] || { no "Windows Terminal $n: $(cat "$T/wt.json")"; cat "$T/out"; }
   done <<'END'
 {"profiles":{"defaults":{},"list":[{"a":{"b":1}}]}}|{"profiles":{"defaults":{"font":{FACE}},"list":[{"a":{"b":1}}]}}
@@ -36,6 +36,8 @@ if command -v powershell.exe > /dev/null && command -v cygpath > /dev/null; then
 {"profiles":{"defaults":{"font":{"face":"Hack, StatusPet3 Cat, StatusPet3 Redpanda"}}}}|{"profiles":{"defaults":{"font":{"face":"Hack,StatusPet4Cat,StatusPet4Panda"}}}}
 {"profiles":{"defaults":{"fontFace":"Hack"}}}|{"profiles":{"defaults":{"fontFace":"Hack"}}}
 END
+  # while a font is missing, these settings wait, so that the list is complete
+  echo '{"profiles":{"defaults":{}}}' > "$T/wt.json"; PET_OK= TB=$(cygpath -w "$T") TW=$(cygpath -w "$T/wt.json") powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$T/wt.ps1")" > "$T/out" 2>&1; [ "$(cat "$T/wt.json")" = '{"profiles":{"defaults":{}}}' ] || no "Windows Terminal without a font: $(cat "$T/wt.json")"
   # every font is registered; and when Windows refuses, the installer says so and the pet is a simple drawing
   n=$(powershell.exe -NoProfile -Command "@((Get-ItemProperty 'HKCU:\Software\\${PET_TEST_KEY:-Microsoft\Windows NT\CurrentVersion\Fonts}').PSObject.Properties | Where-Object { \$_.Name -like 'StatusPet4 *' -and (Test-Path \$_.Value) }).Count" | tr -d '\r')
   [ "$n" = 7 ] || no "fonts registered: $n"
