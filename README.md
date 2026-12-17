@@ -67,7 +67,7 @@ It needs bash 4.3 or newer (on a Mac: `brew install bash`). The installer change
 
 ## Pictures in the terminal
 
-The pets are colour fonts. They show by themselves in the terminals where they passed a test: Windows Terminal, the Mac's Terminal, and on Linux GNOME Terminal, Xfce Terminal, Alacritty and WezTerm. Other terminals get simple drawings of the same pets, because some, such as kitty and Konsole, paint the fonts as grey shapes. To try the pictures anyway: `~/bin/pet pictures` (back: `~/bin/pet blocks`). The VS Code terminal always shows the drawings.
+The pets are colour fonts. They show by themselves in the terminals where they passed a test: Windows Terminal, the Mac's Terminal, and on Linux GNOME Terminal, Xfce Terminal, Alacritty and WezTerm. Other terminals get simple drawings of the same pets, because some paint the fonts as grey shapes (kitty, Konsole) or boxes (Git Bash's own window). To try the pictures anyway: `~/bin/pet pictures`. If you see boxes instead of a pet, for example in the old Windows console: `~/bin/pet blocks`. The VS Code terminal always shows the drawings.
 
 ## Remove
 

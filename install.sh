@@ -43,12 +43,12 @@ $wt = "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalS
 if (Test-Path $wt) { $x = [IO.File]::ReadAllText($wt); $y = [regex]::Replace($x, '("face"\s*:\s*")(?![^"]*StatusPet)([^"]+)"', ('$1$2, ' + ($list -join ', ') + '"')); if ($y -match 'StatusPet') { if ($y -ne $x) { Copy-Item $wt "$env:PET_BACKUP\terminal-settings.json"; [IO.File]::WriteAllText($wt, $y) } } else { 'One step left: in Windows Terminal, Settings > Defaults > Appearance > Font face, enter: Cascadia Mono, ' + ($list -join ', ') } }
 
 END_PS
-    : > "$p/pictures"
   else
     command -v fc-cache > /dev/null && fc-cache -f "$F" || true
-    [ -f "$p/pictures" ] || [ -f "$p/blocks" ] || echo tested > "$p/pictures"      # an update keeps the choice made with pet
     echo "Terminals that passed the test show the real pictures, others simple drawings. To choose: ~/bin/pet pictures or ~/bin/pet blocks"
   fi
+  # an update keeps the choice made with pet; on Windows the empty file can also come from version 1.0.0, so it is replaced
+  [ -f "$p/blocks" ] || { [ -z "$win" ] && [ -f "$p/pictures" ]; } || echo tested > "$p/pictures"
   echo "Installed. Open a new terminal window and start Claude Code. Replaced files are in $b"
 }
 main "${BASH_SOURCE[0]:-}"

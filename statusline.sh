@@ -25,10 +25,12 @@ if [ "$PET" = auto ]; then   # another one every EVERY minutes: each of them onc
 # An administrator window outside Windows Terminal is the old console, which cannot show the picture fonts. Only an
 # administrator can read that folder.
 OLD=; [ -z "$WT_SESSION" ] && { : < /c/Windows/System32/config; } 2>/dev/null && OLD=1
-# The file "pictures" turns the real pictures on. With the word "tested" in it (the installer's choice on Linux and macOS) only
-# terminals that passed the test show them: kitty and Konsole draw the colour fonts as grey shapes, WezTerm on a Mac as boxes.
+# The file "pictures" turns the real pictures on. With the word "tested" in it (the installer's choice) only terminals that
+# passed the test show them: kitty and Konsole draw the colour fonts as grey shapes, Git Bash's own window and WezTerm on a Mac
+# as boxes. Windows Terminal has no name in TERM_PROGRAM, and WT_SESSION is missing when Windows opens it for another program.
 REAL=; [ -f "$PETS/pictures" ] && { read -r REAL < "$PETS/pictures"; REAL=${REAL:-on}; }
-if [ "$REAL" = tested ]; then
+if [ "$REAL" = tested ] && [[ $OSTYPE == msys* ]]; then [ -z "$TERM_PROGRAM$ALACRITTY_WINDOW_ID$TERMINAL_EMULATOR" ] || REAL=
+elif [ "$REAL" = tested ]; then
   case $TERM_PROGRAM in Apple_Terminal) ;; WezTerm) [[ $OSTYPE == linux* ]] || REAL= ;; '' | tmux) [ -n "$VTE_VERSION$ALACRITTY_WINDOW_ID" ] || REAL= ;; *) REAL= ;; esac
   [ -z "$KITTY_WINDOW_ID$KONSOLE_VERSION" ] || REAL=; fi
 PICS=$PETS/$PET.txt; [ -z "$OLD" ] && [ "$TERM_PROGRAM" != vscode ] && [ -n "$REAL" ] && [ ! -f "$PETS/blocks-$WT_SESSION" ] && [ -f "$PETS/real/$PET.txt" ] && PICS=$PETS/real/$PET.txt      # real pictures need the StatusPet fonts
