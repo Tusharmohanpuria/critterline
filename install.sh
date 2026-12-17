@@ -46,7 +46,8 @@ END_PS
     : > "$p/pictures"
   else
     command -v fc-cache > /dev/null && fc-cache -f "$F" || true
-    echo "Simple drawings are on. To try the real pictures: ~/bin/pet pictures (back: ~/bin/pet blocks)"
+    [ -f "$p/pictures" ] || [ -f "$p/blocks" ] || echo tested > "$p/pictures"      # an update keeps the choice made with pet
+    echo "Terminals that passed the test show the real pictures, others simple drawings. To choose: ~/bin/pet pictures or ~/bin/pet blocks"
   fi
   echo "Installed. Open a new terminal window and start Claude Code. Replaced files are in $b"
 }

@@ -25,7 +25,13 @@ if [ "$PET" = auto ]; then   # another one every EVERY minutes: each of them onc
 # An administrator window outside Windows Terminal is the old console, which cannot show the picture fonts. Only an
 # administrator can read that folder.
 OLD=; [ -z "$WT_SESSION" ] && { : < /c/Windows/System32/config; } 2>/dev/null && OLD=1
-PICS=$PETS/$PET.txt; [ -z "$OLD" ] && [ "$TERM_PROGRAM" != vscode ] && [ -f "$PETS/pictures" ] && [ ! -f "$PETS/blocks-$WT_SESSION" ] && [ -f "$PETS/real/$PET.txt" ] && PICS=$PETS/real/$PET.txt      # real pictures need the StatusPet fonts
+# The file "pictures" turns the real pictures on. With the word "tested" in it (the installer's choice on Linux and macOS) only
+# terminals that passed the test show them: kitty and Konsole, for example, draw the colour fonts as grey shapes.
+REAL=; [ -f "$PETS/pictures" ] && { read -r REAL < "$PETS/pictures"; REAL=${REAL:-on}; }
+if [ "$REAL" = tested ]; then
+  case $TERM_PROGRAM in WezTerm) ;; '' | tmux) [ -n "$VTE_VERSION$ALACRITTY_WINDOW_ID" ] || REAL= ;; *) REAL= ;; esac
+  [ -z "$KITTY_WINDOW_ID$KONSOLE_VERSION" ] || REAL=; fi
+PICS=$PETS/$PET.txt; [ -z "$OLD" ] && [ "$TERM_PROGRAM" != vscode ] && [ -n "$REAL" ] && [ ! -f "$PETS/blocks-$WT_SESSION" ] && [ -f "$PETS/real/$PET.txt" ] && PICS=$PETS/real/$PET.txt      # real pictures need the StatusPet fonts
 [ "$PET" = off ] || [ -f "$PICS" ] || PICS=$PETS/cat.txt
 LOG=; [ -f "$PICS" ] && [[ $IN =~ \"transcript_path\":\ *\"([^\"]+)\" ]] && LOG=${BASH_REMATCH[1]//\\\\/\\}
 [ -n "$LOG" ] && [ -f "$LOG" ] && exec 3< <(tail -c 24000 "$LOG" 2>/dev/null) || LOG=
