@@ -26,10 +26,10 @@ if [ "$PET" = auto ]; then   # another one every EVERY minutes: each of them onc
 # administrator can read that folder.
 OLD=; [ -z "$WT_SESSION" ] && { : < /c/Windows/System32/config; } 2>/dev/null && OLD=1
 # The file "pictures" turns the real pictures on. With the word "tested" in it (the installer's choice on Linux and macOS) only
-# terminals that passed the test show them: kitty and Konsole, for example, draw the colour fonts as grey shapes.
+# terminals that passed the test show them: kitty and Konsole draw the colour fonts as grey shapes, WezTerm on a Mac as boxes.
 REAL=; [ -f "$PETS/pictures" ] && { read -r REAL < "$PETS/pictures"; REAL=${REAL:-on}; }
 if [ "$REAL" = tested ]; then
-  case $TERM_PROGRAM in WezTerm) ;; '' | tmux) [ -n "$VTE_VERSION$ALACRITTY_WINDOW_ID" ] || REAL= ;; *) REAL= ;; esac
+  case $TERM_PROGRAM in Apple_Terminal) ;; WezTerm) [[ $OSTYPE == linux* ]] || REAL= ;; '' | tmux) [ -n "$VTE_VERSION$ALACRITTY_WINDOW_ID" ] || REAL= ;; *) REAL= ;; esac
   [ -z "$KITTY_WINDOW_ID$KONSOLE_VERSION" ] || REAL=; fi
 PICS=$PETS/$PET.txt; [ -z "$OLD" ] && [ "$TERM_PROGRAM" != vscode ] && [ -n "$REAL" ] && [ ! -f "$PETS/blocks-$WT_SESSION" ] && [ -f "$PETS/real/$PET.txt" ] && PICS=$PETS/real/$PET.txt      # real pictures need the StatusPet fonts
 [ "$PET" = off ] || [ -f "$PICS" ] || PICS=$PETS/cat.txt
@@ -81,6 +81,7 @@ W=${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-}; [[ $W =~ ^[0-9]+$ ]] && ((W > 0 && W < S
 PCT=0; ((SIZE > 0)) && PCT=$((TOK * 100 / SIZE))
 
 E=$'\033['; RESET="${E}0m"; LABEL="${E}38;5;255m"; CYAN="${E}38;5;39m"; PINK="${E}38;5;213m"; GREY="${E}38;5;240m"
+[[ $OSTYPE == msys* ]] || LABEL="${E}39m"      # the terminal's own text colour: the Mac's Terminal is white by default
 BLUE="${E}38;5;75m"; GITC="${E}1;38;5;51m"; GREEN="${E}38;5;42m"; YELLOW="${E}38;5;221m"; RED="${E}38;5;203m"
 SEP="$GREY · $RESET"; GUTTER='▎'
 
