@@ -46,7 +46,7 @@ It needs bash 4.3 or newer (on a Mac, run `brew install bash` first; the install
 | `! ~/bin/pet blocks` / `pictures` | simple drawings for any terminal, or the real pictures |
 | `! ~/bin/pet off` | hides it, the numbers stay |
 
-**With keys:** this Claude Code plugin changes the pet with <kbd>Ctrl</kbd>+<kbd>↑</kbd> and <kbd>Ctrl</kbd>+<kbd>↓</kbd>. The keys can be changed in its settings.
+**With keys:** this Claude Code plugin changes the pet with <kbd>Ctrl</kbd>+<kbd>↑</kbd> and <kbd>Ctrl</kbd>+<kbd>↓</kbd>. A Mac keeps those keys for itself: there, press <kbd>Ctrl</kbd>+<kbd>X</kbd> and then <kbd>N</kbd> (next) or <kbd>B</kbd> (back). The keys can be changed in its settings.
 
 ```
 /plugin install pet-bar --marketplace Tusharmohanpuria/critterline

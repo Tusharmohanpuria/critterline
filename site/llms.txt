@@ -25,6 +25,7 @@ For an assistant that helps a user: find the cause first, and show the fix befor
 - No status line: open a new terminal window and start Claude Code again. Check that `statusLine.command` is `~/.claude/statusline.sh`, or `source ~/.claude/statusline.sh` on Windows. A `statusLine` in the settings of the project replaces it
 - Test without Claude Code: `echo '{"model":{"display_name":"Test"}}' | COLUMNS=120 bash ~/.claude/statusline.sh`
 - Boxes or an empty space instead of a pet: `~/bin/pet blocks`. To try the real pictures: `~/bin/pet pictures`
+- The keys for the pet do nothing: they need the plugin (`/plugin install pet-bar --marketplace Tusharmohanpuria/critterline`). A Mac keeps Ctrl+Up and Ctrl+Down for itself; press Ctrl+X, then N (next) or B (back). Without the plugin, type `! ~/bin/pet` in the chat
 - Text but no pet: the window is too narrow, or the pet is off (`~/bin/pet cat` turns it on)
 - Still broken: report the system, the terminal and the message at https://github.com/Tusharmohanpuria/critterline/issues, without passwords or private data
 

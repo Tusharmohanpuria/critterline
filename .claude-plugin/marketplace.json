@@ -5,7 +5,7 @@
     {
       "name": "pet-bar",
       "source": "./plugins/pet-bar",
-      "description": "For the critterline status line: Ctrl+Up and Ctrl+Down change the pet, and the line under the prompt gets colours"
+      "description": "For the critterline status line: Ctrl+Up and Ctrl+Down (on a Mac Ctrl+X, then N or B) change the pet, and the line under the prompt gets colours"
     }
   ]
 }
