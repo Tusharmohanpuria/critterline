@@ -302,7 +302,8 @@ for i in 0 1 2 3 4 5; do
   CAT[i]=${x// /$NBSP}$RESET; done
 if ((ROW == 1)); then T+=("") W+=(0); T[0]+=${PAD:W + ${#SAY} + 4}$CATC\"$SAY\"$RESET$NBSP$NBSP W[0]=$at
 else   # a label like the ones on the sticker sheets: dark brown on cream, round ends, centred below the picture
-  CAT[5]="${E}38;2;253;231;196m${ENDS% *}${E}1;38;2;58;34;24;48;2;253;231;196m$NBSP${SAY// /$NBSP}$NBSP$RESET${E}38;2;253;231;196m${ENDS#* }$RESET"
+  x='2;253;231;196' p='2;58;34;24'; [ "$TERM_PROGRAM" != Apple_Terminal ] || x='5;223' p='5;235'      # the Mac's Terminal knows only 256 colours
+  CAT[5]="${E}38;${x}m${ENDS% *}${E}1;38;$p;48;${x}m$NBSP${SAY// /$NBSP}$NBSP$RESET${E}38;${x}m${ENDS#* }$RESET"
   W[5]=$((W[5] + LW)); ((LW)) || CAT[5]=${PAD:0:(PW - ${#SAY} - 4) / 2}${CAT[5]}
 fi
 OUT=; for i in 0 1 2 3 4 5; do OUT+=${T[i]}${PAD:W[i]}${CAT[i]}$'\n'; done

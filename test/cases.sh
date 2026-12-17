@@ -66,7 +66,8 @@ if [[ $OSTYPE == msys* ]]; then
 for v in A=1 WT_SESSION=x; do shows real $v; done
 for v in TERM_PROGRAM=mintty 'TERM_PROGRAM=mintty WT_SESSION=x' TERM_PROGRAM=WezTerm TERM_PROGRAM=vscode ALACRITTY_WINDOW_ID=1 TERMINAL_EMULATOR=JetBrains-JediTerm; do shows drawn $v; done
 else
-for v in TERM_PROGRAM=Apple_Terminal VTE_VERSION=7600 ALACRITTY_WINDOW_ID=1 'TERM_PROGRAM=tmux VTE_VERSION=7600'; do shows real $v; done
+shows real TERM_PROGRAM=Apple_Terminal; ! grep -q '8;2;' "$T/o" || { ((bad++)); echo 'BAD RGB colours in the Terminal of the Mac'; }
+for v in VTE_VERSION=7600 ALACRITTY_WINDOW_ID=1 'TERM_PROGRAM=tmux VTE_VERSION=7600'; do shows real $v; done
 for v in A=1 TERM_PROGRAM=other TERM_PROGRAM=tmux TERM_PROGRAM=vscode 'TERM_PROGRAM=vscode VTE_VERSION=7600' 'TERM_PROGRAM=ghostty VTE_VERSION=7600' KITTY_WINDOW_ID=1 'KITTY_WINDOW_ID=1 VTE_VERSION=7600' 'KONSOLE_VERSION=230800 VTE_VERSION=7600'; do shows drawn $v; done
 [[ $OSTYPE == linux* ]] && shows real TERM_PROGRAM=WezTerm || shows drawn TERM_PROGRAM=WezTerm; fi
 t=$'\e[39m'; [[ $OSTYPE == msys* ]] && t=$'\e[38;5;255m'; ((n++)); grep -qF "$t" "$T/o" || { ((bad++)); echo 'BAD the colour of the text'; }
