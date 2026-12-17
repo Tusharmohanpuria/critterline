@@ -72,7 +72,7 @@ log '{"text":"the word \\"backgroundTaskId\\":\\"b9\\" in a chat"}' "$end"; run 
 # every mood: what Claude does or the user wrote -> the words, and that picture
 Q=$P; P=$T/moods; cp -r "$Q" "$P"; echo on > "$P/pictures"; echo cat > "$P/current"
 mood() { # $1 number of the mood, $2 words, $3 input, lines of the chat...
-  local m=$1 say=$2 in=$3 x; shift 3; log "$@"; run "mood $m $say" "$in" 112 "$say"; mapfile -t -s $((m * 7 + 2)) -n 1 x < "$P/real/cat.txt"; x=${x[0]%$'\r'}; LC_ALL=C grep -qF -- "${x// /$'\xc2\xa0'}" "$T/o" || { ((bad++)); echo "BAD mood $m $say: another picture"; }; }
+  local m=$1 say=$2 in=$3 x; shift 3; log "$@"; WT_SESSION=x run "mood $m $say" "$in" 112 "$say"; mapfile -t -s $((m * 7 + 2)) -n 1 x < "$P/real/cat.txt"; x=${x[0]%$'\r'}; LC_ALL=C grep -qF -- "${x// /$'\xc2\xa0'}" "$T/o" || { ((bad++)); echo "BAD mood $m $say: another picture"; }; }
 use() { echo '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t","name":"'"$1"'","input":{"command":"'"$2"'","description":"x"}}],"stop_reason":"tool_use"}}'; }
 ok='{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t","content":"x"}]}}' ask='{"type":"user","message":{"role":"user","content":"x"}}'
 mood 0 Hmm... "$done" "$end" "$ask"; mood 20 Sleeping... "${done/9000/0}" ''
