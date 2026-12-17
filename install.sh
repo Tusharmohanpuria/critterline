@@ -8,7 +8,8 @@
 vscode() {
   local s=$1 w=$2 t=$'{\n}' v= m r k='"terminal.integrated.fontFamily"' q='"[[:space:]]*:[[:space:]]*"(([^"\]|\\.)*)"' x=", 'StatusPet4 Bunny', 'StatusPet4 Capybara', 'StatusPet4 Cat', 'StatusPet4 Otter', 'StatusPet4 Panda', 'StatusPet4 Penguin', 'StatusPet4 Redpanda'"
   [ ! -s "$s" ] || t=$(< "$s")
-  [[ $t =~ ^[[:space:]]*\{ && $t != *'/*'* ]] || return 1
+  r=$(sed -E 's/"([^"\\]|\\.)*"//g; s#//.*##' <<< "$t")      # a comment in /* */ could hold anything; the same two signs in a text, such as "**/*.log", are no comment
+  [[ $t =~ ^[[:space:]]*\{ && $r != *'/*'* ]] || return 1
   for r in Bunny Capybara Cat Otter Panda Penguin Redpanda; do t=${t//, \'StatusPet3 $r\'/}; done      # the fonts before these
   r='[{,][[:space:]]*"terminal\.integrated\.fontFamily'$q
   if [[ $t =~ $r ]] && [ -n "${BASH_REMATCH[1]}" ]; then m=${BASH_REMATCH[0]} v=${BASH_REMATCH[1]}
@@ -22,7 +23,8 @@ vscode() {
     m=${t#*\{}; [[ $m =~ ^[[:space:]]*\} ]] && r= || r=,
     t="{"$'\n'"    $k: \"$v$x\"$r$m"
   fi
-  [ ! -f "$s" ] || cp "$s" "$w/vscode-settings.json"
+  r=${s%/settings.json}; r=${r##*/}; [ "$r" != User ] || r=
+  [ ! -f "$s" ] || cp "$s" "$w/vscode-settings${r:+-$r}.json"
   printf '%s\n' "$t" > "$s"
 }
 main() { # $1: this file, empty when it comes through a pipe
@@ -55,7 +57,7 @@ main() { # $1: this file, empty when it comes through a pipe
   # moved into place, because bash may be reading the old ones right now
   cp "$from/statusline.sh" "$d/statusline.sh.$$"; cp "$from/pet" "$HOME/bin/pet.$$"; chmod +x "$d/statusline.sh.$$" "$HOME/bin/pet.$$"
   mv -f "$d/statusline.sh.$$" "$d/statusline.sh"; mv -f "$HOME/bin/pet.$$" "$HOME/bin/pet"
-  cp "$from"/pets/*.txt "$p/"; cp "$from"/pets/real/*.txt "$p/real/"; cp "$from"/pets/images/*.png "$p/images/"; [ -f "$p/current" ] || echo cat > "$p/current"
+  cp "$from"/pets/*.txt "$p/"; cp "$from"/pets/real/*.txt "$p/real/"; mkdir -p "$p/real/code"; cp "$from"/pets/real/code/*.txt "$p/real/code/"; cp "$from"/pets/images/*.png "$p/images/"; [ -f "$p/current" ] || echo cat > "$p/current"
 
   # the statusLine setting; on Windows `source` saves starting a second shell
   c='~/.claude/statusline.sh'; [ -z "$win" ] || c="source $c"
@@ -102,7 +104,9 @@ END_PS
     echo "Terminals that passed the test show the real pictures, others simple drawings. To choose: ~/bin/pet pictures or ~/bin/pet blocks"
   fi
   if [ -n "$win" ]; then f=$(cygpath "$APPDATA"); elif [ "$(uname -s)" = Darwin ]; then f="$HOME/Library/Application Support"; else f=${XDG_CONFIG_HOME:-$HOME/.config}; fi
-  rm -f "$p/vscode"; [ -z "$ok" ] || [ ! -d "$f/Code/User" ] || { vscode "$f/Code/User/settings.json" "$b" && : > "$p/vscode"; } || echo "The settings of VS Code stay as they are, so the pet is a simple drawing there."
+  rm -f "$p/vscode"; if [ -n "$ok" ] && [ -d "$f/Code/User" ]; then r=1      # a profile of VS Code has settings of its own
+    for a in "$f/Code/User/settings.json" "$f"/Code/User/profiles/*/settings.json; do [[ $a == */profiles/* && ! -f $a ]] || vscode "$a" "$b" || { r=; echo "These settings of VS Code stay as they are, so the pet is a simple drawing there: $a"; }; done
+    [ -z "$r" ] || : > "$p/vscode"; fi
   rm -f "$d"/statusline-state/statusline-new-*.txt      # the line for the next new chat has the letters of the old fonts
   # an update keeps the choice made with pet; the installer of version 1.0.0 left an empty file on Windows, which is replaced
   [ -f "$p/blocks" ] || [ -s "$p/pictures" ] || { [ -z "$win" ] && [ -f "$p/pictures" ]; } || echo tested > "$p/pictures"
@@ -119,8 +123,8 @@ END_PS
   if ! command -v claude > /dev/null; then echo "For keys that change the pet, type this in Claude Code: /plugin install pet-bar --marketplace Tusharmohanpuria/critterline"
   elif [ -f "$p/keys" ]; then { claude plugin marketplace update critterline && claude plugin update pet-bar@critterline; } < /dev/null > /dev/null 2>&1 || true
   elif [[ $(claude plugin list < /dev/null 2> /dev/null) == *pet-bar@* ]] || { claude plugin marketplace add Tusharmohanpuria/critterline && claude plugin install pet-bar@critterline; } < /dev/null > "$b/plugin.log" 2>&1
-  then : > "$p/keys"; echo "Keys for the pet: Ctrl+Up and Ctrl+Down, or Ctrl+X and then N or L. Your own keys: /plugin configure pet-bar@critterline"
+  then : > "$p/keys"; echo "Keys for the pet: Ctrl+Up and Ctrl+Down. In VS Code and on a Mac: Ctrl+X, then N or L. Your own keys: /plugin configure pet-bar@critterline"
   else echo "The plugin with the keys for the pet did not install. Type this in Claude Code: /plugin install pet-bar --marketplace Tusharmohanpuria/critterline"; fi
-  echo "Installed. Open a new terminal window and start Claude Code. Replaced files are in $b"
+  echo "Installed. Open a new terminal window and start Claude Code there: windows that are open now get neither the new pictures nor the keys. Close VS Code completely once. Replaced files are in $b"
 }
 main "${BASH_SOURCE[0]:-}"
