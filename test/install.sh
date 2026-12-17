@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # the installer in an empty home folder: every kind of settings.json, twice in a row, then the status line and pet from there
-cd "$(dirname "$0")/.." || exit 1; R=$PWD; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; export HOME=$T/home; unset XDG_CONFIG_HOME; bad=0; ! command -v cygpath > /dev/null || export APPDATA=$(cygpath -w "$T/home/app")
+cd "$(dirname "$0")/.." || exit 1; R=$PWD; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; export HOME=$T/home; unset XDG_CONFIG_HOME; bad=0; if command -v cygpath > /dev/null; then export APPDATA=$(cygpath -w "$T/home/app")
+  # on somebody's own computer the fonts and the settings of Windows Terminal there stay as they are; only the test machines, which are thrown away, use the real places
+  if [ -z "$CI" ]; then mkdir -p "$T/local"; export LOCALAPPDATA=$(cygpath -w "$T/local") PET_TEST_KEY="critterline-test-$$"; trap 'powershell.exe -NoProfile -Command "Remove-Item HKCU:\\Software\\critterline-test-$$ -Recurse -ErrorAction SilentlyContinue"; rm -rf "$T"' EXIT; fi; fi
 no() { ((bad++)); echo "BAD $*"; }
 j() { tr -d ' \r\n' < "$HOME/.claude/settings.json"; }
 # a stand-in for claude, which writes down what it is asked
@@ -35,7 +37,7 @@ if command -v powershell.exe > /dev/null && command -v cygpath > /dev/null; then
 {"profiles":{"defaults":{"fontFace":"Hack"}}}|{"profiles":{"defaults":{"fontFace":"Hack"}}}
 END
   # every font is registered; and when Windows refuses, the installer says so and the pet is a simple drawing
-  n=$(powershell.exe -NoProfile -Command "@((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts').PSObject.Properties | Where-Object { \$_.Name -like 'StatusPet4 *' -and (Test-Path \$_.Value) }).Count" | tr -d '\r')
+  n=$(powershell.exe -NoProfile -Command "@((Get-ItemProperty 'HKCU:\Software\\${PET_TEST_KEY:-Microsoft\Windows NT\CurrentVersion\Fonts}').PSObject.Properties | Where-Object { \$_.Name -like 'StatusPet4 *' -and (Test-Path \$_.Value) }).Count" | tr -d '\r')
   [ "$n" = 7 ] || no "fonts registered: $n"
   mkdir -p "$T/nops"; printf '#!/bin/sh\nexit 1\n' > "$T/nops/powershell.exe"; chmod +x "$T/nops/powershell.exe"; p=$HOME/.claude/statusline-pets
   ! PATH=$T/nops:$PATH bash "$R/install.sh" > "$T/out" 2>&1 && grep -q 'did not take the fonts' "$T/out" && ! grep -q '^Installed' "$T/out" && [ ! -f "$p/pictures" ] || { no "refused fonts"; cat "$T/out"; }
