@@ -2,7 +2,7 @@
 # critterline: a Claude Code status line with a pet. Install or update:
 #   curl -fsSL https://critterline.tushar.cloud/install.sh | bash        (on Windows: in Git Bash)
 # or, in a clone of the repository:  bash install.sh
-# It writes ~/.claude/statusline.sh, ~/.claude/statusline-pets, ~/bin/pet, the statusLine setting and 7 fonts, for your user only.
+# It writes ~/.claude/statusline.sh, ~/.claude/statusline-pets, ~/bin/pet (with a link in ~/.local/bin where ~/bin is not in the PATH), the statusLine setting and 7 fonts, for your user only.
 # Files it replaces are copied to ~/.claude/backups first.
 # VS Code: adds the fonts of the pets behind the font of its terminal; false when its settings are not as expected
 vscode() {
@@ -43,7 +43,7 @@ main() { # $1: this file, empty when it comes through a pipe
     done
     echo "This needs bash 4.3 or newer, and this is $BASH_VERSION. On a Mac: install Homebrew from https://brew.sh, then run the same command again. On Linux: update bash."; exit 1
   fi
-  local d=$HOME/.claude from= tmp= win= v= c l t f F a r m n= ok=1; local p=$d/statusline-pets b
+  local d=$HOME/.claude from= tmp= win= v= c l t f F a r m n= C ok=1; local p=$d/statusline-pets b
   b=$d/backups/critterline-$(date +%Y%m%d-%H%M%S)-$$; case $(uname -s) in MINGW* | MSYS* | CYGWIN*) win=1 ;; esac
   [ ! -f "$1" ] || from=$(cd "$(dirname "$1")" && pwd)
   if [ -z "$from" ] || [ ! -f "$from/pets/cat.txt" ]; then      # not in a clone: fetch the files
@@ -124,9 +124,17 @@ END_PS
   if [[ $v =~ ^[0-9a-f]{40}$ ]]; then echo "$v" > "$p/version"
     if [ "$(cat "$p/update" 2> /dev/null)" != off ]; then echo $(($(date +%s) + 86400)) > "$p/update"; echo "It looks for a new version once a day and installs it. To stop that: ~/bin/pet update off"; fi; fi
   # the plugin with the keys for the pet, once: who removes it later has it removed
-  if ! command -v claude > /dev/null; then echo "For keys that change the pet, type this in Claude Code: /plugin install pet-bar --marketplace Tusharmohanpuria/critterline"
-  elif [ -f "$p/keys" ]; then { claude plugin marketplace update critterline && claude plugin update pet-bar@critterline; } < /dev/null > /dev/null 2>&1 || true
-  elif [[ $(claude plugin list < /dev/null 2> /dev/null) == *pet-bar@* ]] || { claude plugin marketplace add Tusharmohanpuria/critterline && claude plugin install pet-bar@critterline; } < /dev/null > "$b/plugin.log" 2>&1
+  # a Mac has no ~/bin in its PATH, but most have ~/.local/bin, where Claude Code lives; another program called pet stays
+  a='~/bin/pet'; l=$HOME/.local/bin/pet; if [[ :$PATH: == *":$HOME/bin:"* ]]; then a=pet
+  elif [ -z "$win" ] && [[ :$PATH: == *":$HOME/.local/bin:"* ]]; then
+    [ -e "$l" ] || [ -L "$l" ] || { mkdir -p "${l%/*}" && ln -s "$HOME/bin/pet" "$l"; } || true
+    [ ! "$l" -ef "$HOME/bin/pet" ] || a=pet; fi
+  echo "To choose a pet: $a penguin. In Claude Code: ! $a penguin"
+  # claude can be an alias, or in a folder that only the user's own shell knows
+  C=$(command -v claude) || for C in "$HOME/.local/bin/claude" "$HOME/.claude/local/claude" /opt/homebrew/bin/claude /usr/local/bin/claude ""; do [ ! -x "$C" ] || break; done
+  if [ -z "$C" ]; then echo "For keys that change the pet, type this in Claude Code: /plugin install pet-bar --marketplace Tusharmohanpuria/critterline"
+  elif [ -f "$p/keys" ]; then { "$C" plugin marketplace update critterline && "$C" plugin update pet-bar@critterline; } < /dev/null > /dev/null 2>&1 || true
+  elif [[ $("$C" plugin list < /dev/null 2> /dev/null) == *pet-bar@* ]] || { "$C" plugin marketplace add Tusharmohanpuria/critterline && "$C" plugin install pet-bar@critterline; } < /dev/null > "$b/plugin.log" 2>&1
   then : > "$p/keys"; echo "Keys for the pet: Ctrl+Up and Ctrl+Down. In VS Code and on a Mac: Ctrl+X, then N or L. Your own keys: /plugin configure pet-bar@critterline"
   else echo "The plugin with the keys for the pet did not install. Type this in Claude Code: /plugin install pet-bar --marketplace Tusharmohanpuria/critterline"; fi
   echo "Installed. Open a new terminal window and start Claude Code there: windows that are open now get neither the new pictures nor the keys. Close VS Code completely once. Replaced files are in $b"

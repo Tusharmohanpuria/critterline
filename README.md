@@ -70,7 +70,7 @@ It needs bash 4.3 or newer (a Mac gets it with [Homebrew](https://brew.sh), the 
 ## Fast and private
 
 - Pure bash. It starts `tail`, now and then a few small tools, and `git` at most every 10 seconds; nothing keeps running between redraws, apart from the download of a new version. On Windows one redraw takes about 0.1 seconds, half of that Git Bash starting. On Linux it took about 15 milliseconds.
-- It uses no tokens, and your chats stay on your computer: the pet reads the end of the chat log there. Once a day it asks critterline.tushar.cloud and GitHub for the newest version, nothing else. `pet update off` stops that.
+- It uses no tokens, and your chats stay on your computer: the pet reads the end of the chat log there. Once a day it asks critterline.tushar.cloud and GitHub for the newest version, nothing else. `~/bin/pet update off` stops that.
 - It saves a few small files in `~/.claude/statusline-state`, readable only by you, and only when a value changed.
 
 ## Pictures in the terminal
@@ -79,7 +79,7 @@ The real pictures are on by default in Windows Terminal, the Mac's Terminal, iTe
 
 ## Remove
 
-Delete the `statusLine` entry in `~/.claude/settings.json`, then `~/.claude/statusline.sh`, `~/.claude/statusline-pets`, `~/.claude/statusline-state`, `~/bin/pet` and the `StatusPet4` fonts. Take the `StatusPet4` names out of the font lists of Windows Terminal (`font.face`) and VS Code (`terminal.integrated.fontFamily`), and remove the plugin with the keys: `/plugin uninstall pet-bar@critterline`.
+Delete the `statusLine` entry in `~/.claude/settings.json`, then `~/.claude/statusline.sh`, `~/.claude/statusline-pets`, `~/.claude/statusline-state`, `~/bin/pet`, the link `~/.local/bin/pet` and the `StatusPet4` fonts. Take the `StatusPet4` names out of the font lists of Windows Terminal (`font.face`) and VS Code (`terminal.integrated.fontFamily`), and remove the plugin with the keys: `/plugin uninstall pet-bar@critterline`.
 
 ## Development
 

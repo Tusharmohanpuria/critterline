@@ -44,11 +44,13 @@ END
   bash "$R/install.sh" > "$T/out" 2>&1 && [ "$(cat "$p/pictures")" = tested ] || no "no pictures after the second try"
   # a font that a window holds open is replaced all the same; one that cannot be moved either keeps its place, and the installer does not say that it worked
   F=$(cygpath "$LOCALAPPDATA")/Microsoft/Windows/Fonts; f=$F/StatusPet4-cat.ttf
-  hold() { rm -f "$T/held" "$T/go"; HELD=$(cygpath -w "$T/held") GO=$(cygpath -w "$T/go") FONT=$(cygpath -w "$f") powershell.exe -NoProfile -Command "\$s = [IO.File]::Open(\$env:FONT, 'Open', 'Read', '$1'); New-Item \$env:HELD | Out-Null; for (\$i = 0; \$i -lt 600 -and -not (Test-Path \$env:GO); \$i++) { Start-Sleep -Milliseconds 200 }; \$s.Close()" & 
+  # an older version in its place, which on a test machine Windows loads too, as it does on the computer of a user
+  hold() { mv "$f" "$F/../cat.$RANDOM" && { cat "$R/fonts/StatusPet4-cat.ttf"; echo old; } > "$f" || no "no older font"; rm -f "$T/held" "$T/go"
+    HELD=$(cygpath -w "$T/held") GO=$(cygpath -w "$T/go") FONT=$(cygpath -w "$f") powershell.exe -NoProfile -Command "\$ErrorActionPreference = 'Stop'; if (\$env:CI) { Add-Type -Namespace W -Name F -MemberDefinition '[DllImport(\"gdi32.dll\",CharSet=CharSet.Unicode)]public static extern int AddFontResourceW(string f);'; if ([W.F]::AddFontResourceW(\$env:FONT) -lt 1) { throw 'not loaded' } }; \$s = [IO.File]::Open(\$env:FONT, 'Open', 'Read', '$1'); New-Item \$env:HELD | Out-Null; for (\$i = 0; \$i -lt 600 -and -not (Test-Path \$env:GO); \$i++) { Start-Sleep -Milliseconds 200 }; \$s.Close()" & 
     for i in {1..100}; do [ -f "$T/held" ] && return; sleep 0.2; done; no "the font is not held"; }
-  echo old >> "$f"; hold 'Read, Delete'; ! cp "$R/fonts/StatusPet4-cat.ttf" "$f" 2> /dev/null || no "the font was not in use"
+  hold 'Read, Delete'; ! cp "$R/fonts/StatusPet4-cat.ttf" "$f" 2> /dev/null || no "the font was not in use"
   bash "$R/install.sh" > "$T/out" 2>&1 && grep -q '^Installed' "$T/out" && cmp -s "$R/fonts/StatusPet4-cat.ttf" "$f" || { no "a font in use"; cat "$T/out"; }; : > "$T/go"; wait
-  echo old >> "$f"; hold Read; ! bash "$R/install.sh" > "$T/out" 2>&1 && grep -q 'StatusPet4-cat.ttf could not be replaced' "$T/out" && ! grep -q '^Installed' "$T/out" && [ -s "$f" ] && [ ! -f "$p/pictures" ] || { no "a font that stays"; cat "$T/out"; }; : > "$T/go"; wait
+  hold Read; ! bash "$R/install.sh" > "$T/out" 2>&1 && grep -q 'StatusPet4-cat.ttf could not be replaced' "$T/out" && ! grep -q '^Installed' "$T/out" && [ -s "$f" ] && [ ! -f "$p/pictures" ] || { no "a font that stays"; cat "$T/out"; }; : > "$T/go"; wait
   bash "$R/install.sh" > "$T/out" 2>&1 && cmp -s "$R/fonts/StatusPet4-cat.ttf" "$f" && [ "$(ls -d "$HOME"/.claude/backups/critterline-*/fonts | wc -l)" -le 1 ] && [ -f "$p/pictures" ] || { no "the font after its window is closed"; cat "$T/out"; }
 fi
 # the plugin with the keys: installed once, then only updated; not when there is one already; and a command to type when it fails
@@ -56,6 +58,16 @@ k=$HOME/.claude/statusline-pets/keys; plug() { : > "$T/claude"; bash "$R/install
 rm -f "$k"; plug 'plugin list;plugin marketplace add Tusharmohanpuria/critterline;plugin install pet-bar@critterline;'; [ -f "$k" ] || no "plugin: not noted"
 plug 'plugin marketplace update critterline;plugin update pet-bar@critterline;'; rm "$k"; echo '  pet-bar@mine' > "$T/plugins"; plug 'plugin list;'; rm "$k" "$T/plugins"; : > "$T/fail"
 plug 'plugin list;plugin marketplace add Tusharmohanpuria/critterline;'; grep -q 'did not install. Type this' "$T/out" && grep -q '^Installed' "$T/out" && [ ! -f "$k" ] || no "plugin: no advice"; rm "$T/fail"
+# claude is not in the PATH of the installer, as with an alias: it is found in its usual folders, and without one there is a command to type
+Q=$PATH; N=; IFS=:; for x in $PATH; do [ -x "$x/claude" ] || N=$N:$x; done; unset IFS; N=${N#:}
+for x in .local/bin .claude/local; do mkdir -p "$HOME/$x"; cp "$T/cl/claude" "$HOME/$x/claude"; rm -f "$k"; PATH=$N; plug 'plugin list;plugin marketplace add Tusharmohanpuria/critterline;plugin install pet-bar@critterline;'; PATH=$Q; [ -f "$k" ] || no "plugin: claude in $x"; rm "$HOME/$x/claude"; done
+rm -f "$k"; if [ ! -x /opt/homebrew/bin/claude ] && [ ! -x /usr/local/bin/claude ]; then PATH=$N; plug ''; PATH=$Q; grep -q 'type this in Claude Code: /plugin install' "$T/out" || no "plugin: no advice without claude"; fi
+# pet without its folder: in ~/bin when that is in the PATH, else through ~/.local/bin, and never over another program called pet
+l=$HOME/.local/bin/pet; says() { bash "$R/install.sh" > "$T/out" 2>&1 || no "pet in the PATH: rc $?"; grep -qF "To choose a pet: $1 penguin" "$T/out" || { no "pet in the PATH: not $1"; grep choose "$T/out"; }; }
+rm -f "$l"; says '~/bin/pet'; [ ! -e "$l" ] || no "pet linked into a folder outside the PATH"
+PATH=$HOME/bin:$Q; says pet; [ ! -e "$l" ] || no "pet linked without need"
+if ! command -v cygpath > /dev/null; then PATH=$HOME/.local/bin:$Q; says pet; [ "$(PATH=$HOME/.local/bin:$Q pet cat)" = "Pet: cat" ] || no "pet through ~/.local/bin"; says pet
+  rm "$l"; echo mine > "$l"; says '~/bin/pet'; [ "$(cat "$l")" = mine ] || no "another program called pet is gone"; rm "$l"; fi; PATH=$Q
 echo panda > "$HOME/.claude/statusline-pets/current"; a=$(j); bash "$R/install.sh" > "$T/out" 2>&1 || no "second run: rc $?"
 [ "$a" = "$(j)" ] || no "the second run changed the settings"; [ "$("$HOME/bin/pet" back)" = "Pet: cat" ] || no "an update lost the chosen pet"
 [ "$("$HOME/bin/pet" capybara)" = "Pet: capybara" ] || no "pet capybara"
