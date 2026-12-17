@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # the installer in an empty home folder: every kind of settings.json, twice in a row, then the status line and pet from there
-cd "$(dirname "$0")/.." || exit 1; R=$PWD; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; export HOME=$T/home; bad=0
+cd "$(dirname "$0")/.." || exit 1; R=$PWD; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; export HOME=$T/home; unset XDG_CONFIG_HOME; bad=0; ! command -v cygpath > /dev/null || export APPDATA=$(cygpath -w "$T/home/app")
 no() { ((bad++)); echo "BAD $*"; }
 j() { tr -d ' \r\n' < "$HOME/.claude/settings.json"; }
 mkdir -p "$T/nojq"; printf '#!/bin/sh\nexit 1\n' > "$T/nojq/jq"; chmod +x "$T/nojq/jq"; P0=$PATH
@@ -48,6 +48,25 @@ p=$HOME/.claude/statusline-pets
 [ "$(cat "$p/pictures")" = on ] || no "an update after pet pictures: '$(cat "$p/pictures")'"
 echo '{"session_id":"t","model":{"display_name":"Opus 5.5"},"context_window":{"context_window_size":200000,"total_input_tokens":0}}' | COLUMNS=112 bash "$HOME/.claude/statusline.sh" > "$T/line" 2>&1 || no "status line: rc $?"
 [ "$(wc -l < "$T/line")" -eq 6 ] && grep -q 'Opus 5.5' "$T/line" || { no "status line"; cat "$T/line"; }
+# VS Code: the fonts come behind the font of its terminal, whatever is in the settings already; a second run changes nothing
+case $(uname -s) in Darwin) c="$HOME/Library/Application Support" w="Menlo,Monaco,'CourierNew',monospace" ;; Linux) c=$HOME/.config w="'DroidSansMono',monospace" ;; *) c=$HOME/app w="Consolas,'CourierNew',monospace" ;; esac
+[ ! -f "$p/vscode" ] || no "VS Code is not there"; mkdir -p "$c/Code/User"; e=$c/Code/User/settings.json n=0
+f=$(printf ",'StatusPet3%s'" Bunny Capybara Cat Otter Panda Penguin Redpanda); k='"terminal.integrated.fontFamily":"'
+while IFS='|' read -r from want; do ((n++)); rm -f "$e"; [ "$from" = none ] || printf '%s' "$from" > "$e"
+  for i in 1 2; do bash "$R/install.sh" > "$T/out" 2>&1 || no "VS Code $n: rc $?"; done
+  want=${want//KEY/$k}; want=${want//DEFAULT/$w}; want=${want//PETS/$f}; [ "$(tr -d ' \r\n' < "$e")" = "${want#!}" ] || no "VS Code $n: $(cat "$e")"
+  if [[ $want == !* ]]; then [ ! -f "$p/vscode" ] && grep -q 'settings of VS Code stay' "$T/out"; else [ -f "$p/vscode" ]; fi || no "VS Code $n: the file vscode"
+done <<'END'
+none|{KEYDEFAULTPETS"}
+{}|{KEYDEFAULTPETS"}
+{ "a": 1, "b": {"c": "}"} }|{KEYDEFAULTPETS","a":1,"b":{"c":"}"}}
+{"a":1,"terminal.integrated.fontFamily": "Hack, \"Fira\"","z":2}|{"a":1,KEYHack,\"Fira\"PETS","z":2}
+{"terminal.integrated.fontFamily": "", "editor.fontFamily": "Hack"}|!{KEY","editor.fontFamily":"Hack"}
+{"a":1,"editor.fontFamily":"'JetBrains', monospace"}|{KEY'JetBrains',monospacePETS","a":1,"editor.fontFamily":"'JetBrains',monospace"}
+{"a":1 /* "editor.fontFamily": "x" */}|!{"a":1/*"editor.fontFamily":"x"*/}
+[1]|![1]
+END
+rm -rf "$c"
 # through a pipe it never takes files from the folder it runs in
 mkdir -p "$T/evil/pets" "$T/bin"; : > "$T/evil/pets/cat.txt"; echo 'echo evil' > "$T/evil/statusline.sh"; printf '#!/bin/sh\necho "$*" > "%s/curl"; exit 1\n' "$T" > "$T/bin/curl"; chmod +x "$T/bin/curl"
 (cd "$T/evil" && PATH=$T/bin:$PATH bash < "$R/install.sh" > "$T/out" 2>&1); ! grep -q evil "$HOME/.claude/statusline.sh" || no "a pipe took files from the current folder"

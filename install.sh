@@ -4,6 +4,26 @@
 # or, in a clone of the repository:  bash install.sh
 # It writes ~/.claude/statusline.sh, ~/.claude/statusline-pets, ~/bin/pet, the statusLine setting and 7 fonts, for your user only.
 # Files it replaces are copied to ~/.claude/backups first.
+# VS Code: adds the fonts of the pets behind the font of its terminal; false when its settings are not as expected
+vscode() {
+  local s=$1 w=$2 t=$'{\n}' v= m r k='"terminal.integrated.fontFamily"' q='"[[:space:]]*:[[:space:]]*"(([^"\]|\\.)*)"' x=", 'StatusPet3 Bunny', 'StatusPet3 Capybara', 'StatusPet3 Cat', 'StatusPet3 Otter', 'StatusPet3 Panda', 'StatusPet3 Penguin', 'StatusPet3 Redpanda'"
+  [ ! -s "$s" ] || t=$(< "$s")
+  [[ $t =~ ^[[:space:]]*\{ ]] || return 1
+  r='[{,][[:space:]]*"terminal\.integrated\.fontFamily'$q
+  if [[ $t =~ $r ]] && [ -n "${BASH_REMATCH[1]}" ]; then m=${BASH_REMATCH[0]} v=${BASH_REMATCH[1]}
+    [[ $v != *StatusPet3* ]] || return 0
+    t=${t%%"$m"*}${m%\"}$x\"${t#*"$m"}
+  else
+    [[ $t != *"$k"* ]] || return 1
+    r='[{,][[:space:]]*"editor\.fontFamily'$q
+    if [[ $t =~ $r ]]; then v=${BASH_REMATCH[1]}; elif [[ $t == *'"editor.fontFamily"'* ]]; then return 1; fi
+    [ -n "$v" ] || case $(uname -s) in Darwin) v="Menlo, Monaco, 'Courier New', monospace" ;; Linux) v="'Droid Sans Mono', monospace" ;; *) v="Consolas, 'Courier New', monospace" ;; esac
+    m=${t#*\{}; [[ $m =~ ^[[:space:]]*\} ]] && r= || r=,
+    t="{"$'\n'"    $k: \"$v$x\"$r$m"
+  fi
+  [ ! -f "$s" ] || cp "$s" "$w/vscode-settings.json"
+  printf '%s\n' "$t" > "$s"
+}
 main() { # $1: this file, empty when it comes through a pipe
   set -e
   if ((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] < 403)); then      # the Mac's own bash: go on with the one from Homebrew, also when it is not first in PATH
@@ -67,6 +87,8 @@ END_PS
     command -v fc-cache > /dev/null && fc-cache -f "$F" || true
     echo "Terminals that passed the test show the real pictures, others simple drawings. To choose: ~/bin/pet pictures or ~/bin/pet blocks"
   fi
+  if [ -n "$win" ]; then f=$(cygpath "$APPDATA"); elif [ "$(uname -s)" = Darwin ]; then f="$HOME/Library/Application Support"; else f=${XDG_CONFIG_HOME:-$HOME/.config}; fi
+  rm -f "$p/vscode"; [ -z "$ok" ] || [ ! -d "$f/Code/User" ] || { vscode "$f/Code/User/settings.json" "$b" && : > "$p/vscode"; } || echo "The settings of VS Code stay as they are, so the pet is a simple drawing there."
   # an update keeps the choice made with pet; the installer of version 1.0.0 left an empty file on Windows, which is replaced
   [ -f "$p/blocks" ] || [ -s "$p/pictures" ] || { [ -z "$win" ] && [ -f "$p/pictures" ]; } || echo tested > "$p/pictures"
   if [ -z "$ok" ]; then

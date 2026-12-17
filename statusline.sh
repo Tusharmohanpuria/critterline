@@ -35,7 +35,9 @@ IMG=; if [ -n "$REAL" ] && [ -z "$WIN$TMUX$STY$ZELLIJ$SSH_CONNECTION" ] && [ -f 
   ghostty:xterm-ghostty) IMG=1 ;;
   iTerm.app:*) [[ $TERM_PROGRAM_VERSION =~ ^([0-9]{1,3})\.([0-9]{1,2})(\.([0-9]{1,2}))? ]] && ((BASH_REMATCH[1] * 10000 + 10#${BASH_REMATCH[2]} * 100 + 10#0${BASH_REMATCH[4]} >= 30703)) && IMG=1 ;;      # 3.7.3 repaired the placeholders
   :xterm-kitty | kitty:xterm-kitty) [ -n "$KITTY_WINDOW_ID" ] && type -P kitten > /dev/null && IMG=1 ;; esac; fi
-if [ -n "$IMG" ]; then :
+# VS Code shows the fonts after the installer has put them into its settings; then the file "vscode" is there. Cursor and others also say vscode, but have their own settings
+CODE=; if [ "$TERM_PROGRAM" = vscode ] && [ -f "$PETS/vscode" ] && [ -z "$SSH_CONNECTION" ]; then case $VSCODE_GIT_ASKPASS_NODE in *"/Visual Studio Code.app/"* | *[\\/]"Microsoft VS Code"[\\/]* | */share/code/code) CODE=1 OLD= ;; esac; fi
+if [ -n "$IMG$CODE" ]; then :
 elif [ "$REAL" = tested ] && [ -n "$WIN" ]; then
   if [ -n "$TERM_PROGRAM$ALACRITTY_WINDOW_ID$TERMINAL_EMULATOR$ConEmuPID" ]; then REAL=
   elif [ -z "$WT_SESSION" ]; then [ -z "$SSH_CONNECTION" ] || REAL=   # a window without any name: Windows Terminal from Windows 11 22H2 on, unless the old console is chosen
@@ -45,7 +47,7 @@ elif [ "$REAL" = tested ] && [ -n "$WIN" ]; then
 elif [ "$REAL" = tested ]; then
   case $TERM_PROGRAM in Apple_Terminal | kgx) ;; WezTerm) [[ $OSTYPE == linux* ]] || REAL= ;; '' | tmux) [[ $OSTYPE == linux* && -n $VTE_VERSION$ALACRITTY_WINDOW_ID$KONSOLE_VERSION ]] || REAL= ;; *) REAL= ;; esac
   [ -z "$KITTY_WINDOW_ID" ] && [[ ${KONSOLE_VERSION:-251200} =~ ^[0-9]{6}$ ]] && ((10#${KONSOLE_VERSION:-251200} >= 251200)) || REAL=; fi
-PICS=$PETS/$PET.txt; [ -z "$OLD" ] && [ "$TERM_PROGRAM" != vscode ] && [ -n "$REAL" ] && [ ! -f "$PETS/blocks-$WT_SESSION" ] && [ -f "$PETS/real/$PET.txt" ] && PICS=$PETS/real/$PET.txt      # real pictures need the StatusPet fonts
+PICS=$PETS/$PET.txt; [ -z "$OLD" ] && [ "$TERM_PROGRAM${CODE:+-}" != vscode ] && [ -n "$REAL" ] && [ ! -f "$PETS/blocks-$WT_SESSION" ] && [ -f "$PETS/real/$PET.txt" ] && PICS=$PETS/real/$PET.txt      # real pictures need the StatusPet fonts
 [[ $PICS == */real/* ]] || IMG=
 [ "$PET" = off ] || [ -f "$PICS" ] || PICS=$PETS/cat.txt
 LOG=; [ -f "$PICS" ] && [[ $IN =~ \"transcript_path\":\ *\"([^\"]+)\" ]] && LOG=${BASH_REMATCH[1]//\\\\/\\}
