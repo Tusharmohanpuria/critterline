@@ -37,6 +37,17 @@ jobs:
         run: bash test/cases.sh statusline.sh pets
       - name: Installer
         run: bash test/install.sh
+      - name: Small Linux systems, with only what they bring
+        if: runner.os == 'Linux'
+        run: |
+          for i in rockylinux:9 archlinux:latest alpine:latest; do
+            echo "== $i"
+            docker run --rm -v "$PWD:/r:ro" $i sh -c '
+              set -e; command -v bash > /dev/null || apk add -q bash
+              bash /r/install.sh 2> /tmp/err; cat /tmp/err; [ ! -s /tmp/err ]
+              echo "{\"model\":{\"display_name\":\"Opus\"},\"context_window\":{\"total_input_tokens\":40000,\"context_window_size\":200000}}" | COLUMNS=120 sh -c "~/.claude/statusline.sh" 2>&1 | grep 20%
+              ~/bin/pet back | grep otter'
+          done
       - name: Shell check
         if: runner.os == 'Linux'
         run: shellcheck -S error statusline.sh pet install.sh test/*.sh
