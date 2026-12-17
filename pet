@@ -6,7 +6,7 @@ d=${STATUSLINE_PETS:-$HOME/.claude/statusline-pets}; now=cat; [ -f "$d/current" 
 all=(); for n in cat panda bunny redpanda penguin capybara otter; do { [ -f "$d/$n.txt" ] || { [ -f "$d/pictures" ] && [ -f "$d/real/$n.txt" ]; }; } && all+=("$n"); done
 new=$1
 case $new in
-  pictures) : > "$d/pictures"; rm -f "$d/blocks"; echo "Real pictures on"; exit ;;
+  pictures) echo on > "$d/pictures"; rm -f "$d/blocks"; echo "Real pictures on"; exit ;;
   blocks) rm -f "$d/pictures"; : > "$d/blocks"; [ -f "$d/$now.txt" ] || echo cat > "$d/current"; echo "Simple drawings on"; exit ;;
   auto) shift; every=30; [[ $1 =~ ^[1-9][0-9]{0,4}$ ]] && { every=$1; shift; }
     for n in "$@"; do [[ " ${all[*]} " == *" $n "* ]] || { echo "No pet called $n. There are: ${all[*]}"; exit 1; }; done

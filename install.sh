@@ -47,8 +47,8 @@ END_PS
     command -v fc-cache > /dev/null && fc-cache -f "$F" || true
     echo "Terminals that passed the test show the real pictures, others simple drawings. To choose: ~/bin/pet pictures or ~/bin/pet blocks"
   fi
-  # an update keeps the choice made with pet; on Windows the empty file can also come from version 1.0.0, so it is replaced
-  [ -f "$p/blocks" ] || { [ -z "$win" ] && [ -f "$p/pictures" ]; } || echo tested > "$p/pictures"
+  # an update keeps the choice made with pet; the installer of version 1.0.0 left an empty file on Windows, which is replaced
+  [ -f "$p/blocks" ] || [ -s "$p/pictures" ] || { [ -z "$win" ] && [ -f "$p/pictures" ]; } || echo tested > "$p/pictures"
   echo "Installed. Open a new terminal window and start Claude Code. Replaced files are in $b"
 }
 main "${BASH_SOURCE[0]:-}"
