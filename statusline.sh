@@ -195,6 +195,8 @@ read_chat() {
   # a task in the background leaves its number in the log; from then on it is worth looking for at the end of a turn
   [ "$bg" = 1 ] || [[ $T != *'"backgroundTaskId":"'* && $T != *'"status":"async_launched"'* ]] || { put "$BG" 1; bg=1; }
   set -f; lines=($T); set +f
+  # the last line with a time: as long as it is the same one, the number of tasks is the same as well
+  [ "$bg" = 1 ] && for ((i = ${#lines[@]} - 1; i >= 0; i--)); do [[ ${lines[i]} =~ \"timestamp\":\"([0-9TZ:.-]+)\" ]] && { last=${#lines[i]}:${BASH_REMATCH[1]}; break; }; done
   for ((i = ${#lines[@]} - 1; i >= 0; i--)); do line=${lines[i]}
     if [[ $line == *'"type":"tool_use"'* ]]; then
       [ -n "$state" ] && [ "$state" != work ] && break
@@ -219,8 +221,9 @@ count_tasks() {
   TASKS=${#open[@]}; }
 CAT=
 if [ -f "$PICS" ]; then
-  TASKS=0 bg= BG=$ST/statusline-bg/${SID//[^A-Za-z0-9-]/_}; [ -f "$BG" ] && read -r bg < "$BG"
-  [ -n "$LOG" ] && read_chat; [ "$state" = rest ] && [ "$bg" = 1 ] && { count_tasks; ((TASKS)) || put "$BG" 0; }
+  TASKS=0 bg= seen= n= last= BG=$ST/statusline-bg/${SID//[^A-Za-z0-9-]/_}; [ -f "$BG" ] && read -r bg n seen < "$BG"
+  [ -n "$LOG" ] && read_chat; [ "$state" = rest ] && [ "$bg" = 1 ] && {
+    if [ -n "$last" ] && [ "$seen" = "$last" ] && [[ $n =~ ^[0-9]{1,4}$ ]]; then TASKS=$n; else count_tasks; ((TASKS)) && put "$BG" "1 $TASKS $last" || put "$BG" 0; fi; }
   feel() { MOOD=$1 CATC=$2 SAY=${3^}; }                                  # which picture, colour, words
   feel 0 $CYAN 'hmm...'; [ -z "$state" ] && ((TOK == 0)) && feel 20 $BLUE 'sleeping...'      # a new chat
   case $state in
