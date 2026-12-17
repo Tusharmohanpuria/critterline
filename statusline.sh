@@ -30,11 +30,23 @@ OLD=; [ -z "$WT_SESSION" ] && { : < /c/Windows/System32/config; } 2>/dev/null &&
 # as boxes. Windows Terminal has no name in TERM_PROGRAM, and WT_SESSION is missing when Windows opens it for another program.
 WIN=; [[ $OSTYPE == msys* || $OSTYPE == cygwin* ]] && WIN=1      # Git Bash says msys, from bash 5.3 on cygwin
 REAL=; [ -f "$PETS/pictures" ] && { read -r REAL < "$PETS/pictures"; REAL=${REAL:-on}; }
-if [ "$REAL" = tested ] && [ -n "$WIN" ]; then [ -z "$TERM_PROGRAM$ALACRITTY_WINDOW_ID$TERMINAL_EMULATOR" ] || REAL=
+# Ghostty, kitty and iTerm2 show image files, without the fonts, but not through tmux, screen or zellij, and not files of another computer. The kitten command came with the kitty version that can do it
+IMG=; if [ -n "$REAL" ] && [ -z "$WIN$TMUX$STY$ZELLIJ$SSH_CONNECTION" ] && [ -f "$PETS/images/$PET-0.png" ]; then case $TERM_PROGRAM:$TERM in
+  ghostty:xterm-ghostty) IMG=1 ;;
+  iTerm.app:*) [[ $TERM_PROGRAM_VERSION =~ ^([0-9]{1,3})\.([0-9]{1,2})(\.([0-9]{1,2}))? ]] && ((BASH_REMATCH[1] * 10000 + 10#${BASH_REMATCH[2]} * 100 + 10#0${BASH_REMATCH[4]} >= 30703)) && IMG=1 ;;      # 3.7.3 repaired the placeholders
+  :xterm-kitty | kitty:xterm-kitty) [ -n "$KITTY_WINDOW_ID" ] && type -P kitten > /dev/null && IMG=1 ;; esac; fi
+if [ -n "$IMG" ]; then :
+elif [ "$REAL" = tested ] && [ -n "$WIN" ]; then
+  if [ -n "$TERM_PROGRAM$ALACRITTY_WINDOW_ID$TERMINAL_EMULATOR$ConEmuPID" ]; then REAL=
+  elif [ -z "$WT_SESSION" ]; then [ -z "$SSH_CONNECTION" ] || REAL=   # a window without any name: Windows Terminal from Windows 11 22H2 on, unless the old console is chosen
+    { read -r x < "${STATUSLINE_PROC:-/proc}/version"; } 2>/dev/null; [[ $x =~ NT-10\.0-([0-9]+) ]] && ((BASH_REMATCH[1] >= 22621)) || REAL=
+    { read -r -d '' x < "${STATUSLINE_PROC:-/proc}/registry/HKEY_CURRENT_USER/Console/%25%25Startup/DelegationTerminal"; } 2>/dev/null
+    [[ $x != *[Bb]23[Dd]10[Cc]0-* ]] || REAL=; fi
 elif [ "$REAL" = tested ]; then
-  case $TERM_PROGRAM in Apple_Terminal) ;; WezTerm) [[ $OSTYPE == linux* ]] || REAL= ;; '' | tmux) [ -n "$VTE_VERSION$ALACRITTY_WINDOW_ID$KONSOLE_VERSION" ] || REAL= ;; *) REAL= ;; esac
+  case $TERM_PROGRAM in Apple_Terminal | kgx) ;; WezTerm) [[ $OSTYPE == linux* ]] || REAL= ;; '' | tmux) [[ $OSTYPE == linux* && -n $VTE_VERSION$ALACRITTY_WINDOW_ID$KONSOLE_VERSION ]] || REAL= ;; *) REAL= ;; esac
   [ -z "$KITTY_WINDOW_ID" ] && [[ ${KONSOLE_VERSION:-251200} =~ ^[0-9]{6}$ ]] && ((10#${KONSOLE_VERSION:-251200} >= 251200)) || REAL=; fi
 PICS=$PETS/$PET.txt; [ -z "$OLD" ] && [ "$TERM_PROGRAM" != vscode ] && [ -n "$REAL" ] && [ ! -f "$PETS/blocks-$WT_SESSION" ] && [ -f "$PETS/real/$PET.txt" ] && PICS=$PETS/real/$PET.txt      # real pictures need the StatusPet fonts
+[[ $PICS == */real/* ]] || IMG=
 [ "$PET" = off ] || [ -f "$PICS" ] || PICS=$PETS/cat.txt
 LOG=; [ -f "$PICS" ] && [[ $IN =~ \"transcript_path\":\ *\"([^\"]+)\" ]] && LOG=${BASH_REMATCH[1]//\\\\/\\}
 [ -n "$LOG" ] && [ -f "$LOG" ] && exec 3< <(tail -c 24000 "$LOG" 2>/dev/null) || LOG=
@@ -155,7 +167,7 @@ if [ -n "$W7" ] && [ -n "$R7" ]; then
   if ((R7 > rs + 3600)); then day=$TODAY rs=$R7 from=0 last=$W7      # a new week
   elif ((R7 < rs - 3600 || W7 < last)); then W7=$last R7=$rs; fi     # an old number
   if [ "$day" != "$TODAY" ] && [ -z "$STATUSLINE_REDRAW" ]; then day=$TODAY from=$last      # once a day: forget sessions older than two weeks
-    find "$ST/statusline-in" "$ST/statusline-cost" "$ST/statusline-git" -type f -mtime +14 -delete > /dev/null 2>&1 &
+    find "$ST/statusline-in" "$ST/statusline-images" "$ST/statusline-cost" "$ST/statusline-git" -type f -mtime +14 -delete > /dev/null 2>&1 &
   fi
   last=$W7
   put "$ST/usage-day.txt" "$day $rs $from $last" "$old"
@@ -283,8 +295,26 @@ lines() { # $1 width, $2 what the words take from line ROW, $3 = 0 if pieces may
     w=$1; ((i == ROW)) && w=$(($1 - $2))
     fit $w $((${#A[@]} && $3 ? MUST[i] : 0)) "${A[@]}" || return 1
     T+=("$CB$GUTTER$RESET $REPLY") W+=($LEN); done; }
+if [ -n "$CAT" ] && [ -n "$IMG" ]; then      # send the image to the terminal itself, because Claude Code lets only text through
+  i=0; for x in cat panda bunny redpanda penguin capybara otter; do [ "$x" = "$PET" ] && break; ((++i)); done; PICID=$((80 + i * 24 + MOOD))
+  # one chat can be open in two windows, and each needs the image: without a number for the window, the process of Claude Code counts.
+  # On Linux that is one step further up, behind a shell without a terminal
+  PANE=$KITTY_WINDOW_ID$ITERM_SESSION_ID
+  [ -n "$PANE" ] || { PANE=$PPID; { read -r x < "/proc/$PPID/stat"; } 2> /dev/null && [[ ${x##*') '} =~ ^[A-Za-z]\ ([0-9]+)\ -?[0-9]+\ -?[0-9]+\ 0\  ]] && PANE=${BASH_REMATCH[1]}; }
+  F=$SID-$PANE F=$ST/statusline-images/${F//[^A-Za-z0-9-]/_}; x= at=0; [ -f "$F" ] && read -r x at < "$F"
+  if [ -z "$SID" ] || [ "$x" != "$PICID" ] || ((NOW - ${at:-0} >= 10)); then      # again after 10 s, in case the terminal was cleared
+    mapfile -t -s $((MOOD * 7)) -n 1 PIC < "$PICS"; TTY=${STATUSLINE_TTY:-} p=$PPID
+    for i in 1 2 3 4; do [ -z "$TTY" ] && [ -n "$p" ] || break; read -r p x <<< "$(ps -o ppid= -o tty= -p "$p" 2> /dev/null)"; [[ ${x:-?} == '?'* ]] || TTY=/dev/$x; done
+    x=$(printf %s "$PETS/images/$PET-$MOOD.png" | base64 2> /dev/null); x=${x//$'\n'/}
+    if [ -n "$TTY" ] && [ -n "$x" ] && { printf '%s_Ga=T,U=1,i=%d,f=100,t=f,c=%d,r=5,q=2;%s%s\\' $'\e' "$PICID" "${PIC[0]}" "$x" $'\e' > "$TTY"; } 2> /dev/null; then [ -z "$SID" ] || put "$F" "$PICID $NOW"
+    else IMG= PICS=$PETS/$PET.txt; [ -f "$PICS" ] || PICS=$PETS/cat.txt; fi
+  fi
+fi
 if [ -n "$CAT" ]; then   # each mood in the file: its width, then 6 lines
   mapfile -t -s $((MOOD * 7)) -n 7 PIC < "$PICS"; PW=${PIC[0]}
+  if [ -n "$IMG" ]; then      # placeholders: a character with marks for its row and column, the image's number is the colour
+    MARK=($'\xcc\x85' $'\xcc\x8d' $'\xcc\x8e' $'\xcc\x90' $'\xcc\x92' $'\xcc\xbd' $'\xcc\xbe' $'\xcc\xbf' $'\xcd\x86' $'\xcd\x8a' $'\xcd\x8b' $'\xcd\x8c' $'\xcd\x90' $'\xcd\x91' $'\xcd\x92' $'\xcd\x97' $'\xcd\x9b' $'\xcd\xa3' $'\xcd\xa4' $'\xcd\xa5' $'\xcd\xa6' $'\xcd\xa7' $'\xcd\xa8' $'\xcd\xa9')
+    for i in 0 1 2 3 4; do x="${E}38;5;${PICID}m"; for ((j = 0; j < PW; j++)); do x+=$'\xf4\x8e\xbb\xae'${MARK[i]}${MARK[j]}; done; PIC[i + 1]=$x; done; PIC[6]="$NBSP $NBSP"; fi
   LW=$((${#SAY} + 4)) ROW=1 SIDE=0 ENDS=${PIC[6]}                              # simple drawings: the words stand left of line 1
   [[ $ENDS == "~"* ]] || { ROW=6 SIDE=$((LW > PW ? (LW - PW) / 2 : 0)) LW=$((LW > PW ? LW - PW - SIDE : 0)); }      # real pictures: 5 lines high, the words centred below
   lines $((WIDE - PW - SIDE - 2)) $LW 1 || CAT=                                # only if the important pieces leave room

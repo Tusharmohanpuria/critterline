@@ -59,17 +59,38 @@ for a in cat panda bunny redpanda penguin capybara otter; do echo $a > "$P/curre
 # "tested" in the file shows the real pictures only in terminals that passed the test; an empty file shows them everywhere
 shows() { # $1 real or drawn, then the terminal's variables
   local want=$1 got=drawn; shift; ((n++))
-  printf '%s' "$new" | env -u TERM_PROGRAM -u VTE_VERSION -u ALACRITTY_WINDOW_ID -u KITTY_WINDOW_ID -u KONSOLE_VERSION -u WT_SESSION -u TERMINAL_EMULATOR "$@" COLUMNS=112 STATUSLINE_STATE="$T/st" STATUSLINE_PETS="$P" bash "$X" > "$T/o" 2> "$T/e"
+  printf '%s' "$new" | env -u TERM_PROGRAM -u VTE_VERSION -u ALACRITTY_WINDOW_ID -u KITTY_WINDOW_ID -u KONSOLE_VERSION -u WT_SESSION -u TERMINAL_EMULATOR -u ConEmuPID -u SSH_CONNECTION "$@" COLUMNS=112 STATUSLINE_STATE="$T/st" STATUSLINE_PETS="$P" bash "$X" > "$T/o" 2> "$T/e"
   LC_ALL=C grep -q $'\xf4\x80' "$T/o" && got=real; [ "$got" = "$want" ] && [ ! -s "$T/e" ] || { ((bad++)); echo "BAD pictures '$(cat "$P/pictures")' with $*: $got $(head -c 160 "$T/e")"; }; }
 echo cat > "$P/current"; echo tested > "$P/pictures"
+# Ghostty, kitty and iTerm2 get the image once and placeholders in the text; without a way to the terminal it is the drawing
+photo() { # $1 sent, kept (placeholders, nothing sent) or drawn, then the terminal's variables
+  local want=$1 got=drawn; shift; ((n++)); : > "$T/tty"
+  printf '%s' "$new" | env -u TMUX -u STY -u ZELLIJ -u SSH_CONNECTION -u ITERM_SESSION_ID -u TERM_PROGRAM -u TERM_PROGRAM_VERSION -u VTE_VERSION -u KITTY_WINDOW_ID -u WT_SESSION TERM=xterm-256color PATH="$T/kit:$PATH" STATUSLINE_TTY="$T/tty" "$@" COLUMNS=112 STATUSLINE_STATE="$T/st" STATUSLINE_PETS="$P" bash "$X" > "$T/o" 2> "$T/e"
+  LC_ALL=C grep -q $'\xf4\x8e\xbb\xae' "$T/o" && got=kept; grep -q '_Ga=T,U=1' "$T/tty" && got=sent
+  [ "$got" = "$want" ] && [ ! -s "$T/e" ] && [ "$(wc -l < "$T/o")" -eq 6 ] || { ((bad++)); echo "BAD image with $*: $got, not $want $(head -c 160 "$T/e")"; }; }
+for x in cat panda bunny redpanda penguin capybara otter; do for ((i = 0; i < 24; i++)); do [ -s "$P/images/$x-$i.png" ] || { ((bad++)); echo "BAD no image $x-$i"; }; done; done
+mkdir -p "$T/kit"; printf '#!/bin/sh\n' > "$T/kit/kitten"; chmod +x "$T/kit/kitten"; G='TERM_PROGRAM=ghostty TERM=xterm-ghostty'
+if [[ $(uname -s) == MINGW* ]]; then photo drawn $G
+else
+  photo sent $G; photo kept $G; echo panda > "$P/current"; photo sent $G; echo otter > "$P/current"; photo sent $G; echo cat > "$P/current"
+  K="TERM=xterm-kitty"; photo sent KITTY_WINDOW_ID=1 $K; photo kept KITTY_WINDOW_ID=1 $K; photo sent KITTY_WINDOW_ID=2 $K; photo kept KITTY_WINDOW_ID=1 $K; photo drawn TERM=xterm-kitty; photo drawn KITTY_WINDOW_ID=1; rm "$T/kit/kitten"
+  type -P kitten > /dev/null || photo drawn KITTY_WINDOW_ID=1 TERM=xterm-kitty
+  rm -rf "$T/st/statusline-images"; photo sent TERM_PROGRAM=iTerm.app TERM_PROGRAM_VERSION=3.7.9; photo kept TERM_PROGRAM=iTerm.app TERM_PROGRAM_VERSION=3.10.1; photo kept TERM_PROGRAM=iTerm.app TERM_PROGRAM_VERSION=3.7.3; for x in 3.4.23 3.7 3.7.2; do photo drawn TERM_PROGRAM=iTerm.app TERM_PROGRAM_VERSION=$x; done
+  photo drawn TERM_PROGRAM=ghostty; photo drawn $G TMUX=x; photo drawn $G ZELLIJ=0; photo drawn $G SSH_CONNECTION=x; photo drawn TERM_PROGRAM=iTerm.app TERM_PROGRAM_VERSION=3.7.9 STY=x; photo drawn TERM_PROGRAM=vscode TERM=xterm-ghostty
+  rm -rf "$T/st/statusline-images"; photo drawn $G STATUSLINE_TTY="$T/no/tty"; : > "$P/pictures"; photo sent $G; rm "$P/pictures"; photo drawn $G; echo tested > "$P/pictures"
+fi
 if [[ $(uname -s) == MINGW* ]]; then
 { : < /c/Windows/System32/config; } 2> /dev/null || shows real A=1      # for an administrator this is the old console
 shows real WT_SESSION=x
-for v in TERM_PROGRAM=mintty 'TERM_PROGRAM=mintty WT_SESSION=x' TERM_PROGRAM=WezTerm TERM_PROGRAM=vscode ALACRITTY_WINDOW_ID=1 TERMINAL_EMULATOR=JetBrains-JediTerm; do shows drawn $v; done
+k=$T/proc/registry/HKEY_CURRENT_USER/Console/%25%25Startup; mkdir -p "$k"; new10='MINGW64_NT-10.0-19045 version 3' new11='MINGW64_NT-10.0-22631 version 3'
+echo "$new10" > "$T/proc/version"; shows drawn STATUSLINE_PROC="$T/proc"; shows real STATUSLINE_PROC="$T/proc" WT_SESSION=x; shows drawn STATUSLINE_PROC="$T/none"
+echo "$new11" > "$T/proc/version"; { : < /c/Windows/System32/config; } 2> /dev/null || shows real STATUSLINE_PROC="$T/proc"
+printf '{B23D10C0-E52E-411E-9D5B-C09FDF709C7D}\0' > "$k/DelegationTerminal"; shows drawn STATUSLINE_PROC="$T/proc"; shows real STATUSLINE_PROC="$T/proc" WT_SESSION=x
+for v in TERM_PROGRAM=mintty 'TERM_PROGRAM=mintty WT_SESSION=x' TERM_PROGRAM=WezTerm TERM_PROGRAM=vscode ALACRITTY_WINDOW_ID=1 TERMINAL_EMULATOR=JetBrains-JediTerm ConEmuPID=1 SSH_CONNECTION=x TERM_PROGRAM=never-heard-of-it; do shows drawn $v; done
 else
 shows real TERM_PROGRAM=Apple_Terminal; ! grep -q '8;2;' "$T/o" || { ((bad++)); echo 'BAD RGB colours in the Terminal of the Mac'; }
-for v in KONSOLE_VERSION=251203 VTE_VERSION=7600 ALACRITTY_WINDOW_ID=1 'TERM_PROGRAM=tmux VTE_VERSION=7600'; do shows real $v; done
-for v in A=1 TERM_PROGRAM=other TERM_PROGRAM=tmux TERM_PROGRAM=vscode 'TERM_PROGRAM=vscode VTE_VERSION=7600' 'TERM_PROGRAM=ghostty VTE_VERSION=7600' KITTY_WINDOW_ID=1 'KITTY_WINDOW_ID=1 VTE_VERSION=7600' KONSOLE_VERSION=230805 KONSOLE_VERSION=x 'KONSOLE_VERSION=230805 VTE_VERSION=7600'; do shows drawn $v; done
+for v in KONSOLE_VERSION=251203 VTE_VERSION=7600 ALACRITTY_WINDOW_ID=1 'TERM_PROGRAM=kgx VTE_VERSION=8400' 'TERM_PROGRAM=tmux VTE_VERSION=7600'; do [[ $OSTYPE == linux* || $v == *kgx* ]] && shows real $v || shows drawn $v; done
+for v in A=1 TERM=dumb TERM=xterm TERM=rxvt-unicode-256color TERM_PROGRAM=other TERM_PROGRAM=never-heard-of-it TERM_PROGRAM=tmux TERM_PROGRAM=vscode 'TERM_PROGRAM=vscode VTE_VERSION=7600' 'TERM_PROGRAM=ghostty VTE_VERSION=7600' KITTY_WINDOW_ID=1 'KITTY_WINDOW_ID=1 VTE_VERSION=7600' KONSOLE_VERSION=230805 KONSOLE_VERSION=x 'KONSOLE_VERSION=230805 VTE_VERSION=7600'; do shows drawn $v; done
 [[ $OSTYPE == linux* ]] && shows real TERM_PROGRAM=WezTerm || shows drawn TERM_PROGRAM=WezTerm; fi
 t=$'\e[39m'; [[ $(uname -s) == MINGW* ]] && t=$'\e[38;5;255m'; ((n++)); grep -qF "$t" "$T/o" || { ((bad++)); echo 'BAD the colour of the text'; }
 : > "$P/pictures"; shows real WT_SESSION=x; shows real WT_SESSION=x TERM_PROGRAM=other; shows drawn TERM_PROGRAM=vscode; rm "$P/pictures"
