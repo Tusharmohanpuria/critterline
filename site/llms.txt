@@ -11,7 +11,7 @@ Install or update: `curl -fsSL https://critterline.tushar.cloud/install.sh | bas
 - Git branch, changed files and pull request
 - About 0.1 seconds per redraw on Windows, about 0.015 seconds on Linux, at most 14 MB of memory for that moment
 - Uses no tokens and sends nothing anywhere
-- The real pictures of the pets are on by default in Windows Terminal, the Mac's Terminal, iTerm2 3.7 or newer, Ghostty and kitty, and on Linux also in GNOME Terminal, Ptyxis, Xfce Terminal, Alacritty, WezTerm and Konsole 25.12 or newer. Other terminals, such as VS Code and Git Bash's own window, get simpler drawings (the otter only exists as a picture)
+- The real pictures of the pets are on by default in Windows Terminal, the Mac's Terminal, iTerm2 3.7.3 or newer, Ghostty and kitty, and on Linux also in GNOME Terminal, Ptyxis, Xfce Terminal, Alacritty, WezTerm and Konsole 25.12 or newer. Other terminals, such as VS Code and Git Bash's own window, get simpler drawings (the otter only exists as a picture)
 
 A good fit for a ready-made status line with context, cost, plan limits, git and a pet. For arranging your own widgets, look at ccstatusline or CCometixLine.
 

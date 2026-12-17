@@ -33,7 +33,7 @@ REAL=; [ -f "$PETS/pictures" ] && { read -r REAL < "$PETS/pictures"; REAL=${REAL
 # Ghostty, kitty and iTerm2 show image files, without the fonts, but not through tmux, screen or zellij, and not files of another computer. The kitten command came with the kitty version that can do it
 IMG=; if [ -n "$REAL" ] && [ -z "$WIN$TMUX$STY$ZELLIJ$SSH_CONNECTION" ] && [ -f "$PETS/images/$PET-0.png" ]; then case $TERM_PROGRAM:$TERM in
   ghostty:xterm-ghostty) IMG=1 ;;
-  iTerm.app:*) [[ $TERM_PROGRAM_VERSION =~ ^([0-9]{1,3})\.([0-9]{1,2}) ]] && ((BASH_REMATCH[1] * 100 + 10#${BASH_REMATCH[2]} >= 307)) && IMG=1 ;;
+  iTerm.app:*) [[ $TERM_PROGRAM_VERSION =~ ^([0-9]{1,3})\.([0-9]{1,2})(\.([0-9]{1,2}))? ]] && ((BASH_REMATCH[1] * 10000 + 10#${BASH_REMATCH[2]} * 100 + 10#0${BASH_REMATCH[4]} >= 30703)) && IMG=1 ;;      # 3.7.3 repaired the placeholders
   :xterm-kitty | kitty:xterm-kitty) [ -n "$KITTY_WINDOW_ID" ] && type -P kitten > /dev/null && IMG=1 ;; esac; fi
 if [ -n "$IMG" ]; then :
 elif [ "$REAL" = tested ] && [ -n "$WIN" ]; then
@@ -297,7 +297,11 @@ lines() { # $1 width, $2 what the words take from line ROW, $3 = 0 if pieces may
     T+=("$CB$GUTTER$RESET $REPLY") W+=($LEN); done; }
 if [ -n "$CAT" ] && [ -n "$IMG" ]; then      # send the image to the terminal itself, because Claude Code lets only text through
   i=0; for x in cat panda bunny redpanda penguin capybara otter; do [ "$x" = "$PET" ] && break; ((++i)); done; PICID=$((80 + i * 24 + MOOD))
-  F=$ST/statusline-images/${SID//[^A-Za-z0-9-]/_}; x= at=0; [ -f "$F" ] && read -r x at < "$F"
+  # one chat can be open in two windows, and each needs the image: without a number for the window, the process of Claude Code counts.
+  # On Linux that is one step further up, behind a shell without a terminal
+  PANE=$KITTY_WINDOW_ID$ITERM_SESSION_ID
+  [ -n "$PANE" ] || { PANE=$PPID; { read -r x < "/proc/$PPID/stat"; } 2> /dev/null && [[ ${x##*') '} =~ ^[A-Za-z]\ ([0-9]+)\ -?[0-9]+\ -?[0-9]+\ 0\  ]] && PANE=${BASH_REMATCH[1]}; }
+  F=$SID-$PANE F=$ST/statusline-images/${F//[^A-Za-z0-9-]/_}; x= at=0; [ -f "$F" ] && read -r x at < "$F"
   if [ -z "$SID" ] || [ "$x" != "$PICID" ] || ((NOW - ${at:-0} >= 10)); then      # again after 10 s, in case the terminal was cleared
     mapfile -t -s $((MOOD * 7)) -n 1 PIC < "$PICS"; TTY=${STATUSLINE_TTY:-} p=$PPID
     for i in 1 2 3 4; do [ -z "$TTY" ] && [ -n "$p" ] || break; read -r p x <<< "$(ps -o ppid= -o tty= -p "$p" 2> /dev/null)"; [[ ${x:-?} == '?'* ]] || TTY=/dev/$x; done

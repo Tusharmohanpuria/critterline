@@ -65,7 +65,7 @@ echo cat > "$P/current"; echo tested > "$P/pictures"
 # Ghostty, kitty and iTerm2 get the image once and placeholders in the text; without a way to the terminal it is the drawing
 photo() { # $1 sent, kept (placeholders, nothing sent) or drawn, then the terminal's variables
   local want=$1 got=drawn; shift; ((n++)); : > "$T/tty"
-  printf '%s' "$new" | env -u TMUX -u STY -u ZELLIJ -u SSH_CONNECTION -u TERM_PROGRAM -u TERM_PROGRAM_VERSION -u VTE_VERSION -u KITTY_WINDOW_ID -u WT_SESSION TERM=xterm-256color PATH="$T/kit:$PATH" STATUSLINE_TTY="$T/tty" "$@" COLUMNS=112 STATUSLINE_STATE="$T/st" STATUSLINE_PETS="$P" bash "$X" > "$T/o" 2> "$T/e"
+  printf '%s' "$new" | env -u TMUX -u STY -u ZELLIJ -u SSH_CONNECTION -u ITERM_SESSION_ID -u TERM_PROGRAM -u TERM_PROGRAM_VERSION -u VTE_VERSION -u KITTY_WINDOW_ID -u WT_SESSION TERM=xterm-256color PATH="$T/kit:$PATH" STATUSLINE_TTY="$T/tty" "$@" COLUMNS=112 STATUSLINE_STATE="$T/st" STATUSLINE_PETS="$P" bash "$X" > "$T/o" 2> "$T/e"
   LC_ALL=C grep -q $'\xf4\x8e\xbb\xae' "$T/o" && got=kept; grep -q '_Ga=T,U=1' "$T/tty" && got=sent
   [ "$got" = "$want" ] && [ ! -s "$T/e" ] && [ "$(wc -l < "$T/o")" -eq 6 ] || { ((bad++)); echo "BAD image with $*: $got, not $want $(head -c 160 "$T/e")"; }; }
 for x in cat panda bunny redpanda penguin capybara otter; do for ((i = 0; i < 24; i++)); do [ -s "$P/images/$x-$i.png" ] || { ((bad++)); echo "BAD no image $x-$i"; }; done; done
@@ -73,9 +73,9 @@ mkdir -p "$T/kit"; printf '#!/bin/sh\n' > "$T/kit/kitten"; chmod +x "$T/kit/kitt
 if [[ $(uname -s) == MINGW* ]]; then photo drawn $G
 else
   photo sent $G; photo kept $G; echo panda > "$P/current"; photo sent $G; echo otter > "$P/current"; photo sent $G; echo cat > "$P/current"
-  photo sent KITTY_WINDOW_ID=1 TERM=xterm-kitty; photo drawn TERM=xterm-kitty; photo drawn KITTY_WINDOW_ID=1; rm "$T/kit/kitten"
+  K="TERM=xterm-kitty"; photo sent KITTY_WINDOW_ID=1 $K; photo kept KITTY_WINDOW_ID=1 $K; photo sent KITTY_WINDOW_ID=2 $K; photo kept KITTY_WINDOW_ID=1 $K; photo drawn TERM=xterm-kitty; photo drawn KITTY_WINDOW_ID=1; rm "$T/kit/kitten"
   type -P kitten > /dev/null || photo drawn KITTY_WINDOW_ID=1 TERM=xterm-kitty
-  rm -rf "$T/st/statusline-images"; photo sent TERM_PROGRAM=iTerm.app TERM_PROGRAM_VERSION=3.7.9; photo kept TERM_PROGRAM=iTerm.app TERM_PROGRAM_VERSION=3.10.1; photo drawn TERM_PROGRAM=iTerm.app TERM_PROGRAM_VERSION=3.4.23
+  rm -rf "$T/st/statusline-images"; photo sent TERM_PROGRAM=iTerm.app TERM_PROGRAM_VERSION=3.7.9; photo kept TERM_PROGRAM=iTerm.app TERM_PROGRAM_VERSION=3.10.1; photo kept TERM_PROGRAM=iTerm.app TERM_PROGRAM_VERSION=3.7.3; for x in 3.4.23 3.7 3.7.2; do photo drawn TERM_PROGRAM=iTerm.app TERM_PROGRAM_VERSION=$x; done
   photo drawn TERM_PROGRAM=ghostty; photo drawn $G TMUX=x; photo drawn $G ZELLIJ=0; photo drawn $G SSH_CONNECTION=x; photo drawn TERM_PROGRAM=iTerm.app TERM_PROGRAM_VERSION=3.7.9 STY=x; photo drawn TERM_PROGRAM=vscode TERM=xterm-ghostty
   rm -rf "$T/st/statusline-images"; photo drawn $G STATUSLINE_TTY="$T/no/tty"; : > "$P/pictures"; photo sent $G; rm "$P/pictures"; photo drawn $G; echo tested > "$P/pictures"
 fi
