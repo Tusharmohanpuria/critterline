@@ -23,6 +23,16 @@ jobs:
           ! /bin/bash install.sh || exit 1
           PATH=/usr/bin:/bin STATUSLINE_AGAIN=1 /bin/bash statusline.sh < /dev/null | grep 'brew install bash'
           brew install bash
+      - name: With Homebrew's bash installed, the Mac's own bash is enough
+        if: runner.os == 'macOS'
+        run: |
+          for way in file pipe; do
+            export HOME=$(mktemp -d)
+            if [ $way = file ]; then /bin/bash install.sh; else /bin/bash < install.sh; fi
+            grep statusLine ~/.claude/settings.json
+            [ $way = pipe ] || /bin/bash ~/bin/pet back | grep 'Pet: otter'      # a pipe brings the pet of the last release
+            echo '{"model":{"display_name":"Opus"},"context_window":{"total_input_tokens":40000,"context_window_size":200000}}' | COLUMNS=120 PATH=/usr/bin:/bin /bin/bash ~/.claude/statusline.sh | grep 20%
+          done
       - name: Status line
         run: bash test/cases.sh statusline.sh pets
       - name: Installer
@@ -61,7 +71,9 @@ jobs:
         run: brew install bash
       - name: Wait until the website has this version
         run: for i in {1..30}; do curl -fsSL https://critterline.tushar.cloud/install.sh | cmp -s - <(tr -d '\r' < install.sh) && exit 0; sleep 10; done; exit 1
-      - run: curl -fsSL https://critterline.tushar.cloud/install.sh | bash
+      - run: |
+          b=bash; [ "$RUNNER_OS" != macOS ] || b=/bin/bash      # what most Macs start for this command
+          curl -fsSL https://critterline.tushar.cloud/install.sh | $b
       - name: The installed status line prints its lines
         run: |
           cmd=$(jq -er .statusLine.command ~/.claude/settings.json); echo "$cmd"

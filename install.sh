@@ -6,7 +6,15 @@
 # Files it replaces are copied to ~/.claude/backups first.
 main() { # $1: this file, empty when it comes through a pipe
   set -e
-  ((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 403)) || { echo "This needs bash 4.3 or newer. On a Mac: brew install bash, then run it with that bash."; exit 1; }
+  if ((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] < 403)); then      # the Mac's own bash: go on with the one from Homebrew, also when it is not first in PATH
+    local n s
+    for n in /opt/homebrew/bin/bash /usr/local/bin/bash; do
+      [ -x "$n" ] && "$n" -c '((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 403))' || continue
+      [ ! -f "$1" ] || exec "$n" "$1"
+      s=$(curl -fsSL https://critterline.tushar.cloud/install.sh); exec "$n" -c "$s"
+    done
+    echo "This needs bash 4.3 or newer. On a Mac: run brew install bash, then run the same command again."; exit 1
+  fi
   local d=$HOME/.claude from= tmp= win= c l t f F a; local p=$d/statusline-pets b
   b=$d/backups/critterline-$(date +%Y%m%d-%H%M%S); case $(uname -s) in MINGW* | MSYS* | CYGWIN*) win=1 ;; esac
   [ ! -f "$1" ] || from=$(cd "$(dirname "$1")" && pwd)
