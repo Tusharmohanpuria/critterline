@@ -37,13 +37,13 @@ IMG=; if [ -n "$REAL" ] && [ -z "$WIN$TMUX$STY$ZELLIJ$SSH_CONNECTION" ] && [ -f 
   :xterm-kitty | kitty:xterm-kitty) [ -n "$KITTY_WINDOW_ID" ] && type -P kitten > /dev/null && IMG=1 ;; esac; fi
 if [ -n "$IMG" ]; then :
 elif [ "$REAL" = tested ] && [ -n "$WIN" ]; then
-  if [ -n "$TERM_PROGRAM$ALACRITTY_WINDOW_ID$TERMINAL_EMULATOR" ]; then REAL=
-  elif [ -z "$WT_SESSION" ]; then   # a window without any name: Windows Terminal from Windows 11 22H2 on, unless the old console is chosen
+  if [ -n "$TERM_PROGRAM$ALACRITTY_WINDOW_ID$TERMINAL_EMULATOR$ConEmuPID" ]; then REAL=
+  elif [ -z "$WT_SESSION" ]; then [ -z "$SSH_CONNECTION" ] || REAL=   # a window without any name: Windows Terminal from Windows 11 22H2 on, unless the old console is chosen
     { read -r x < "${STATUSLINE_PROC:-/proc}/version"; } 2>/dev/null; [[ $x =~ NT-10\.0-([0-9]+) ]] && ((BASH_REMATCH[1] >= 22621)) || REAL=
     { read -r -d '' x < "${STATUSLINE_PROC:-/proc}/registry/HKEY_CURRENT_USER/Console/%25%25Startup/DelegationTerminal"; } 2>/dev/null
     [[ $x != *[Bb]23[Dd]10[Cc]0-* ]] || REAL=; fi
 elif [ "$REAL" = tested ]; then
-  case $TERM_PROGRAM in Apple_Terminal | kgx) ;; WezTerm) [[ $OSTYPE == linux* ]] || REAL= ;; '' | tmux) [ -n "$VTE_VERSION$ALACRITTY_WINDOW_ID$KONSOLE_VERSION" ] || REAL= ;; *) REAL= ;; esac
+  case $TERM_PROGRAM in Apple_Terminal | kgx) ;; WezTerm) [[ $OSTYPE == linux* ]] || REAL= ;; '' | tmux) [[ $OSTYPE == linux* && -n $VTE_VERSION$ALACRITTY_WINDOW_ID$KONSOLE_VERSION ]] || REAL= ;; *) REAL= ;; esac
   [ -z "$KITTY_WINDOW_ID" ] && [[ ${KONSOLE_VERSION:-251200} =~ ^[0-9]{6}$ ]] && ((10#${KONSOLE_VERSION:-251200} >= 251200)) || REAL=; fi
 PICS=$PETS/$PET.txt; [ -z "$OLD" ] && [ "$TERM_PROGRAM" != vscode ] && [ -n "$REAL" ] && [ ! -f "$PETS/blocks-$WT_SESSION" ] && [ -f "$PETS/real/$PET.txt" ] && PICS=$PETS/real/$PET.txt      # real pictures need the StatusPet fonts
 [[ $PICS == */real/* ]] || IMG=
