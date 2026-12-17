@@ -66,17 +66,31 @@ export const nextPet = async (t: Tools, way: '' | 'back' = ''): Promise<void> =>
   }
 }
 
-/** The key as the engine spells it: small letters, one space between the two keys of a pair. */
-export const spelled = (key: unknown): string => String(key ?? '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/ ?\+ ?/g, '+')
+/** The key as the engine spells it: small letters, one space between the two keys of a pair, `alt` for a Mac's Option. */
+export const spelled = (key: unknown): string => String(key ?? '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/ ?\+ ?/g, '+').replace(/\b(option|opt|meta)\+/g, 'alt+').replace(/\bcontrol\+/g, 'ctrl+')
+
+/** Whether a terminal can send it: with Cmd or a typing mistake in front, the key is off, so that it does not count without. */
+const usable = (key: string): boolean => key.includes(' ') || (key !== '' && key.split('+').slice(0, -1).every(held => ['ctrl', 'alt', 'shift'].includes(held)))
 
 type Press = { key: string; ctrl?: true; shift?: true; meta?: true }
 
-/** Whether a pressed key is the one in the setting, such as `ctrl+up`, `alt+n`, `f6` or the pair `ctrl+x n`. */
-export const isKey = (setting: string, e: Press): boolean => {
-  if (setting.includes(' ')) return e.key === setting
+/** Whether a pressed key is the one in the setting, such as `ctrl+up`, `alt+n`, `f6` or the pair `ctrl+x n`. `anyCase`: a letter counts with Shift or Caps Lock too. */
+export const isKey = (setting: string, e: Press, anyCase = false): boolean => {
+  if (setting.includes(' ')) return e.key.toLowerCase() === setting
   const held = setting.split('+')
-  const key = held.pop()
-  return e.key === key && !!e.ctrl === held.includes('ctrl') && !!e.shift === held.includes('shift') && !!e.meta === (held.includes('alt') || held.includes('meta'))
+  const key = held.pop()!
+  const shift = held.includes('shift')
+  return e.key.toLowerCase() === key && !!e.ctrl === held.includes('ctrl') && !!e.meta === held.includes('alt') && (!!e.shift === shift || (anyCase && !shift && /^[a-z]$/.test(key)))
+}
+
+/** What a Mac types for Option and a letter, unless its terminal sends Option as Alt. The first Option+N waits for a letter there, the second one types this. */
+const SIGNS: Record<string, string> = { '\u02dc': 'alt+n', '\u00ac': 'alt+l' }
+
+/** What the engine has to ask for, so that only these presses wait for the plugin and typing does not. */
+export const asked = (setting: string) => {
+  const held = setting.includes(' ') ? [] : setting.split('+')
+  const key = held.pop() ?? setting
+  return { component: 'Prompt' as const, key: /^[a-z]$/.test(key) ? [key, key.toUpperCase()] : [key], ...(held.includes('ctrl') && { ctrl: true as const }), ...(held.includes('alt') && { meta: true as const }), ...(held.includes('shift') && { shift: true as const }) }
 }
 
 const cells = (text: string): number => [...text.replace(/\x1b\[[0-9;]*m/g, '')].length
@@ -139,13 +153,20 @@ export const register: Register = (on, options) => {
   })
 
   // the next pet or the one before: the key is taken at once, the work goes on behind it
-  // a Mac keeps ctrl+up and ctrl+down for itself, so with those two a pair works as well
-  const both = (key: string, usual: string, pair: string) => (key === usual ? [key, pair] : [key])
-  const keys = { '': both(spelled(options.nextPetKey), 'ctrl+up', 'ctrl+x n'), back: both(spelled(options.previousPetKey), 'ctrl+down', 'ctrl+x l') }
-  const last = (key: string) => (key.includes(' ') ? key : key.split('+').pop()!)
-  for (const key of new Set(Object.values(keys).flat().filter(Boolean).map(last))) on('ui.key', { component: 'Prompt', key }, ($, e, next) => {
-    const way = keys[''].some(key => isKey(key, e)) ? '' : keys.back.some(key => isKey(key, e)) ? 'back' : null
-    if (way === null) return next(e)
+  // a Mac and VS Code keep ctrl+up and ctrl+down for themselves, so with those two a letter with Alt works as well; the pair is for a Mac whose Option key types signs
+  const [next, back] = [spelled(options.nextPetKey), spelled(options.previousPetKey)]
+  const all = (key: string, other: string, usual: string, ...more: string[]) => (key === usual ? [key, ...more.filter(one => one !== other)] : [key]).filter(usable)
+  const keys = { '': all(next, back, 'ctrl+up', 'alt+n', 'ctrl+x n'), back: all(back, next, 'ctrl+down', 'alt+l', 'ctrl+x l') }
+  const wayOf = (e: Press) => {
+    for (const anyCase of [false, true]) for (const way of ['', 'back'] as const) if (keys[way].some(key => isKey(key, e, anyCase))) return way
+    return null
+  }
+  const used = [...new Set(Object.values(keys).flat())]
+  const signs = Object.keys(SIGNS).filter(sign => used.includes(SIGNS[sign]!) && !used.includes(sign))
+  for (const key of [...used, ...signs]) on('ui.key', asked(key), async ($, e, next) => {
+    const sign = signs.includes(key)
+    const way = !sign ? wayOf(e) : keys[''].includes(SIGNS[key]!) ? '' : 'back'
+    if (way === null || (sign && !(await $.env.get('__CFBundleIdentifier')))) return next(e) // only a Mac sets this: a British keyboard has a key for \u00ac
     const instead = shown
     void nextPet({
       bashes: async () => {

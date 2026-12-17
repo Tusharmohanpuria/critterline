@@ -81,18 +81,60 @@ test('the fresh line stands in for the old one only', async ($, on) => {
   }
 })
 
+const hooks = (nextPetKey: string, previousPetKey = '') => {
+  const found: { matcher: any; hook: any }[] = []
+  register(((event: string, matcher: any, hook: any) => { if (event === 'ui.key') found.push({ matcher, hook }) }) as any, { nextPetKey, previousPetKey } as any)
+  return found
+}
+
 test('the keys come from the settings, and an empty one is off', () => {
-  const keys = (nextPetKey: string, previousPetKey = '') => {
-    const found: string[] = []
-    register(((event: string, matcher: any) => { if (event === 'ui.key') found.push(matcher.key) }) as any, { nextPetKey, previousPetKey } as any)
-    return found
-  }
-  expect(keys('Ctrl + Up', 'ctrl+down')).toEqual(['up', 'ctrl+x n', 'down', 'ctrl+x l'])
-  expect(keys('ctrl+up', 'alt+up')).toEqual(['up', 'ctrl+x n'])
-  expect(keys('alt+n', 'alt+b')).toEqual(['n', 'b'])
+  const keys = (next: string, previous?: string) => hooks(next, previous).map(h => [h.matcher.ctrl && 'ctrl', h.matcher.meta && 'alt', h.matcher.shift && 'shift', h.matcher.key.join('/')].filter(Boolean).join('+'))
+  expect(keys('Ctrl + Up', 'ctrl+down')).toEqual(['ctrl+up', 'alt+n/N', 'ctrl+x n', 'ctrl+down', 'alt+l/L', 'ctrl+x l', '\u02dc', '\u00ac'])
+  expect(keys('ctrl+up', 'alt+up')).toEqual(['ctrl+up', 'alt+n/N', 'ctrl+x n', 'alt+up', '\u02dc'])
+  expect(keys('Alt+N', 'alt+b')).toEqual(['alt+n/N', 'alt+b/B', '\u02dc'])
   expect(keys('ctrl+x n', 'f6')).toEqual(['ctrl+x n', 'f6'])
   expect(keys('  ')).toEqual([])
+  expect(keys('Option + J', 'control+shift+k')).toEqual(['alt+j/J', 'ctrl+shift+k/K'])
+  expect(keys('opt+j', 'meta+k')).toEqual(['alt+j/J', 'alt+k/K'])
+  expect(keys('cmd+j', 'atl+k')).toEqual([]) // never the plain letter
+  expect(keys('ctrl+up', 'alt+n')).toEqual(['ctrl+up', 'ctrl+x n', 'alt+n/N', '\u02dc'])
+  expect(hooks('ctrl+up', 'shift+f6').every(h => h.matcher.component === 'Prompt')).toBe(true)
   expect(spelled(undefined)).toBe('')
+})
+
+test('a key is taken in capitals too, and every other key goes on', async () => {
+  const ways: string[] = []
+  let mac = ''
+  const $: any = { env: { get: async (name: string) => (name === '__CFBundleIdentifier' && mac) || undefined }, session: { id: async () => 's' }, process: { run: async (argv: string[]) => (ways.push(argv[5]!), { exitCode: 1, stdout: '', stderr: '' }) }, ui: { toast: () => {} } }
+  const press = async (next: string, previous: string, e: object) => {
+    ways.length = 0
+    const asks = (m: any, e: any) => m.key.includes(e.key) && (!m.ctrl || e.ctrl) && (!m.meta || e.meta) && (!m.shift || e.shift)
+    const gone = (await Promise.all(hooks(next, previous).filter(h => asks(h.matcher, e)).map(h => h.hook($, e, () => 'on')))).every(r => r === 'on')
+    for (let i = 0; i < 20; i++) await Promise.resolve()
+    return gone ? 'on' : ways[0]
+  }
+  const usual = ['ctrl+up', 'ctrl+down'] as const
+  for (const e of [{ key: 'up', ctrl: true }, { key: 'n', meta: true }, { key: 'N', meta: true, shift: true }, { key: 'N', meta: true }, { key: 'ctrl+x n' }]) expect(await press(...usual, e)).toBe('')
+  for (const e of [{ key: 'down', ctrl: true }, { key: 'l', meta: true }, { key: 'L', meta: true, shift: true }, { key: 'ctrl+x l' }]) expect(await press(...usual, e)).toBe('back')
+  for (const e of [{ key: 'n' }, { key: 'N', shift: true }, { key: 'n', ctrl: true, meta: true }, { key: 'up', meta: true }]) expect(await press(...usual, e)).toBe('on')
+  expect(await press('alt+n', 'alt+shift+n', { key: 'N', meta: true, shift: true })).toBe('back')
+  expect(await press('alt+n', 'alt+shift+n', { key: 'n', meta: true })).toBe('')
+  // what a Mac types for Option+N and Option+L
+  for (const key of ['\u02dc', '\u00ac']) expect(await press(...usual, { key })).toBe('on')
+  mac = 'com.apple.Terminal'
+  expect(await press(...usual, { key: '\u02dc' })).toBe('')
+  expect(await press(...usual, { key: '\u00ac' })).toBe('back')
+  expect(await press('alt+l', 'alt+n', { key: '\u00ac' })).toBe('')
+  expect(await press('f6', 'f7', { key: '\u00ac' })).toBe('on')
+  // the key that somebody chose wins over the ones that come with it
+  expect(await press('ctrl+up', 'alt+n', { key: 'n', meta: true })).toBe('back')
+  expect(await press('ctrl+up', 'alt+n', { key: '\u02dc' })).toBe('back')
+  expect(await press('\u00ac', 'ctrl+down', { key: '\u00ac' })).toBe('')
+  mac = ''
+  expect(await press('\u00ac', 'ctrl+down', { key: '\u00ac' })).toBe('')
+  expect(await press('option+j', 'cmd+k', { key: 'j' })).toBe('on')
+  expect(await press('option+j', 'cmd+k', { key: 'k' })).toBe('on')
+  expect(await press('option+j', 'cmd+k', { key: 'J', meta: true, shift: true })).toBe('')
 })
 
 const N = '\u00a0'
@@ -101,6 +143,9 @@ test('only the key of the setting counts: a plain arrow stays an arrow', () => {
   expect(isKey('ctrl+up', { key: 'up', ctrl: true })).toBe(true)
   for (const e of [{ key: 'up' }, { key: 'up', meta: true }, { key: 'up', ctrl: true, shift: true }, { key: 'down', ctrl: true }] as const) expect(isKey('ctrl+up', e)).toBe(false)
   expect(isKey('alt+shift+n', { key: 'n', meta: true, shift: true })).toBe(true)
+  expect(isKey('alt+n', { key: 'N', meta: true, shift: true })).toBe(false)
+  expect(isKey('alt+n', { key: 'N', meta: true, shift: true }, true)).toBe(true)
+  expect(isKey('ctrl+up', { key: 'up', ctrl: true, shift: true }, true)).toBe(false)
   expect(isKey('ctrl+x n', { key: 'ctrl+x n' })).toBe(true)
   expect(isKey('', { key: 'up' })).toBe(false)
 })
