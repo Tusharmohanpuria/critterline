@@ -321,6 +321,12 @@ if [ -n "$CAT" ]; then   # each mood in the file: its width, then 6 lines
   [[ $ENDS == "~"* ]] || { ROW=6 SIDE=$((LW > PW ? (LW - PW) / 2 : 0)) LW=$((LW > PW ? LW - PW - SIDE : 0)); }      # real pictures: 5 lines high, the words centred below
   lines $((WIDE - PW - SIDE - 2)) $LW 1 || CAT=                                # only if the important pieces leave room
 fi
+# Once a day `pet update` looks for a new version, in the background. The file "version" is only there after an installation from the website
+if [ -f "$PETS/version" ] && [ -z "$STATUSLINE_REDRAW" ]; then
+  x=; { read -r x < "$PETS/update"; } 2>/dev/null
+  if [ "$x" != off ] && ! { [[ $x =~ ^[0-9]{1,11}$ ]] && ((10#$x > NOW && 10#$x < NOW + 172800)); } && { echo $((NOW + 86400)) > "$PETS/update"; } 2>/dev/null; then
+    bash "$HOME/bin/pet" update auto < /dev/null > "$PETS/update.log" 2>&1 & fi
+fi
 if [ -z "$CAT" ]; then lines $WIDE 0 0; printf '%s\n' "${T[@]}"; exit 0; fi
 
 # a line of the picture is made of parts: ~, the letter of the colour, the letter of the one behind (. is none), the characters

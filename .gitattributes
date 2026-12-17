@@ -2,3 +2,4 @@
 *.ttf binary
 *.webp binary
 *.png binary
+VERSION export-subst

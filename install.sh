@@ -35,16 +35,20 @@ main() { # $1: this file, empty when it comes through a pipe
     done
     echo "This needs bash 4.3 or newer, and this is $BASH_VERSION. On a Mac: run brew install bash, then run the same command again. On Linux: update bash."; exit 1
   fi
-  local d=$HOME/.claude from= tmp= win= c l t f F a r m ok=1; local p=$d/statusline-pets b
+  local d=$HOME/.claude from= tmp= win= v= c l t f F a r m ok=1; local p=$d/statusline-pets b
   b=$d/backups/critterline-$(date +%Y%m%d-%H%M%S); case $(uname -s) in MINGW* | MSYS* | CYGWIN*) win=1 ;; esac
   [ ! -f "$1" ] || from=$(cd "$(dirname "$1")" && pwd)
   if [ -z "$from" ] || [ ! -f "$from/pets/cat.txt" ]; then      # not in a clone: fetch the files
     tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT; from=$tmp; echo "Downloading critterline (about 12 MB)..."
-    curl -fsSL https://codeload.github.com/Tusharmohanpuria/critterline/tar.gz/refs/heads/main | tar -xz -C "$tmp" --strip-components=1
+    v=$(curl -fsSL https://critterline.tushar.cloud/version.txt 2> /dev/null) || v=      # the newest version that passed all tests
+    [[ $v =~ ^[0-9a-f]{40}$ ]] || v=refs/heads/main
+    curl -fsSL "https://codeload.github.com/Tusharmohanpuria/critterline/tar.gz/$v" | tar -xz -C "$tmp" --strip-components=1
   fi
   mkdir -p "$b" "$p/real" "$p/images" "$d/statusline-state/statusline-in" "$HOME/bin"
   for f in "$d/statusline.sh" "$d/settings.json" "$HOME/bin/pet"; do [ ! -f "$f" ] || cp "$f" "$b/"; done
-  cp "$from/statusline.sh" "$d/statusline.sh"; cp "$from/pet" "$HOME/bin/pet"; chmod +x "$d/statusline.sh" "$HOME/bin/pet"
+  # moved into place, because bash may be reading the old ones right now
+  cp "$from/statusline.sh" "$d/statusline.sh.new"; cp "$from/pet" "$HOME/bin/pet.new"; chmod +x "$d/statusline.sh.new" "$HOME/bin/pet.new"
+  mv -f "$d/statusline.sh.new" "$d/statusline.sh"; mv -f "$HOME/bin/pet.new" "$HOME/bin/pet"
   cp "$from"/pets/*.txt "$p/"; cp "$from"/pets/real/*.txt "$p/real/"; cp "$from"/pets/images/*.png "$p/images/"; [ -f "$p/current" ] || echo cat > "$p/current"
 
   # the statusLine setting; on Windows `source` saves starting a second shell
@@ -96,6 +100,10 @@ END_PS
     echo "Windows did not take the fonts of the pets (the error is above), so the pet is a simple drawing. The rest is installed. Run this again, or ask Claude: https://critterline.tushar.cloud/#help"; exit 1
   fi
   if [ -z "$win" ] && [[ $(uname -r) == *[Mm]icrosoft* ]]; then echo "This is Linux inside Windows (WSL). If you use Claude Code in Windows itself, run the command in Git Bash too."; fi
+  # a download from GitHub has its version in this file, a clone does not, and only the first updates itself
+  v=$(cat "$from/VERSION" 2> /dev/null) || v=; rm -f "$p/version"
+  if [[ $v =~ ^[0-9a-f]{40}$ ]]; then echo "$v" > "$p/version"
+    if [ "$(cat "$p/update" 2> /dev/null)" != off ]; then echo $(($(date +%s) + 86400)) > "$p/update"; echo "It looks for a new version once a day and installs it. To stop that: ~/bin/pet update off"; fi; fi
   echo "Installed. Open a new terminal window and start Claude Code. Replaced files are in $b"
 }
 main "${BASH_SOURCE[0]:-}"

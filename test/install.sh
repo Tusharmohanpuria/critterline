@@ -71,4 +71,19 @@ rm -rf "$c"
 mkdir -p "$T/evil/pets" "$T/bin"; : > "$T/evil/pets/cat.txt"; echo 'echo evil' > "$T/evil/statusline.sh"; printf '#!/bin/sh\necho "$*" > "%s/curl"; exit 1\n' "$T" > "$T/bin/curl"; chmod +x "$T/bin/curl"
 (cd "$T/evil" && PATH=$T/bin:$PATH bash < "$R/install.sh" > "$T/out" 2>&1); ! grep -q evil "$HOME/.claude/statusline.sh" || no "a pipe took files from the current folder"
 grep -q codeload.github.com "$T/curl" 2> /dev/null || no "a pipe did not download"
+# updates: a stand-in for curl gives out version B; the status line fetches it once a day, in the background
+A=$(printf 'a%.0s' {1..40}) B=$(printf 'b%.0s' {1..40}); mkdir -p "$T/new/x" "$T/up"; cp -r "$R"/{install.sh,statusline.sh,pet,pets,fonts} "$T/new/x/"; echo $B > "$T/new/x/VERSION"; echo '# version B' >> "$T/new/x/statusline.sh"
+tar -czf "$T/new.tgz" -C "$T/new" x; echo $B > "$T/newest"
+printf '#!/bin/sh\nfor u; do :; done; echo "$u" >> "%s/asked"; case $u in *version.txt) cat "%s/newest" ;; */'$B') cat "%s/new.tgz" ;; *) exit 22 ;; esac\n' "$T" "$T" "$T" > "$T/up/curl"; chmod +x "$T/up/curl"
+line() { echo '{"model":{"display_name":"Opus"}}' | PATH=$T/up:$PATH COLUMNS=112 "$@" bash "$HOME/.claude/statusline.sh" > "$T/line" 2>&1 && [ "$(wc -l < "$T/line")" -eq 6 ] || { no "a line while updating"; cat "$T/line"; }; }
+is() { local i; for i in {1..60}; do [ "$(cat "$p/version" 2> /dev/null)" = "$1" ] && grep -q '^Installed' "$p/update.log" && return; sleep 1; done; no "$2: $(cat "$p/update.log")"; }
+quiet() { : > "$T/asked"; line "${@:2}"; sleep 2; [ ! -s "$T/asked" ] || no "$1: asked for an update"; }
+pet() { PATH=$T/up:$PATH "$HOME/bin/pet" "$@" 2>&1; }
+bash "$R/install.sh" > "$T/out" 2>&1; [ ! -f "$p/version" ] || no "a clone must not update itself"; quiet "a clone"
+echo $A > "$p/version"; rm -f "$p/update"; echo bunny > "$p/current"; line; is $B "the daily update"
+grep -q 'version B' "$HOME/.claude/statusline.sh" && [ "$(cat "$p/current")" = bunny ] || no "after the update"; quiet "the same day"
+echo $A > "$p/version"; echo 0 > "$p/update"; quiet "a redraw" env STATUSLINE_REDRAW=1; pet update off > /dev/null; quiet "switched off"; [ "$(cat "$p/version")" = $A ] || no "an update although it is off"
+[[ $(pet update) == *Installed* && $(cat "$p/update") == off ]] || no "by hand, and it stays off"; [[ $(pet update) == *'up to date'* ]] || no "up to date"
+pet update on > /dev/null; echo $A > "$p/version"; echo 99999999999 > "$p/update"; rm "$p/update.log"; line; is $B "a date far ahead"
+for x in '' '<html>' "$A x"; do echo "$x" > "$T/newest"; [[ $(pet update) == *'Nothing has changed'* ]] || no "answer '$x'"; done; echo $A > "$T/newest"; [[ $(pet update) == *'Nothing has changed'* && $(cat "$p/version") == $B ]] || no "a download that fails"
 echo "installer, bad $bad, $(bash --version | head -1 | cut -d' ' -f4), $(uname -s)"; exit $((bad > 0))
