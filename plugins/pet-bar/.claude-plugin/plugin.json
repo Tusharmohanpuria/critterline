@@ -1,19 +1,19 @@
 {
   "name": "pet-bar",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Colours the line under the status line and switches the status line pet with two keys",
   "types": "./types/index.d.ts",
   "userConfig": {
     "nextPetKey": {
       "type": "string",
       "title": "Key for the next pet",
-      "description": "With ctrl+up, the pair ctrl+x n works too (a Mac keeps ctrl+up for itself). For example alt+n, f6 or the pair ctrl+x n (a pair has to end in a letter). Empty turns the key off.",
+      "description": "With ctrl+up, alt+n works too (a Mac and VS Code keep ctrl+up for themselves), and so does the pair ctrl+x n. For example f6, or alt+j (on a Mac only if the terminal sends Option as Meta). Capitals count as well. Empty turns the key off.",
       "default": "ctrl+up"
     },
     "previousPetKey": {
       "type": "string",
       "title": "Key for the pet before",
-      "description": "With ctrl+down, the pair ctrl+x l works too. For example alt+b or f7. Empty turns the key off.",
+      "description": "With ctrl+down, alt+l and the pair ctrl+x l work too. For example f7 or alt+k. Empty turns the key off.",
       "default": "ctrl+down"
     }
   },

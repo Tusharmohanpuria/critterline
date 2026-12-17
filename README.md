@@ -52,7 +52,7 @@ It needs bash 4.3 or newer (a Mac gets it with [Homebrew](https://brew.sh), the 
 | `! ~/bin/pet blocks` / `pictures` | simple drawings for any terminal, or the real pictures |
 | `! ~/bin/pet off` | hides it, the numbers stay |
 
-**With keys:** this Claude Code plugin changes the pet with <kbd>Ctrl</kbd>+<kbd>↑</kbd> and <kbd>Ctrl</kbd>+<kbd>↓</kbd>. A Mac and VS Code keep those keys for themselves: there, press <kbd>Ctrl</kbd>+<kbd>X</kbd> and then <kbd>N</kbd> (next) or <kbd>L</kbd> (the one before). For keys of your own, type `/plugin configure pet-bar@critterline`, for example `f6` or `alt+n`.
+**With keys:** this Claude Code plugin changes the pet with <kbd>Alt</kbd>+<kbd>N</kbd> (next) and <kbd>Alt</kbd>+<kbd>L</kbd> (the one before), with Caps Lock on or off. On a Mac, use <kbd>Option</kbd>+<kbd>N</kbd> and <kbd>Option</kbd>+<kbd>L</kbd>. Terminal, iTerm2 and VS Code on a Mac need <kbd>Option</kbd>+<kbd>N</kbd> twice, because the first press waits for a letter. If they send Option as Meta ("Use Option as Meta key" in Terminal, "Esc+" in iTerm2, `terminal.integrated.macOptionIsMeta` in VS Code), once is enough; a keyboard that is not US English may need that setting. In Windows Terminal and most Linux terminals, <kbd>Ctrl</kbd>+<kbd>↑</kbd> and <kbd>Ctrl</kbd>+<kbd>↓</kbd> work too. For keys of your own, type `/plugin configure pet-bar@critterline`, for example `f6`.
 
 ```
 /plugin install pet-bar --marketplace Tusharmohanpuria/critterline
@@ -63,13 +63,13 @@ It needs bash 4.3 or newer (a Mac gets it with [Homebrew](https://brew.sh), the 
 - **Context:** how full the context is. Yellow from 40% of your limit, red from 60%: time for a new session.
 - **This prompt, last, session:** cost at API list prices. On a subscription it is not a bill.
 - **Cache until:** reply before this time and the next step stays cheap.
-- **5h, week:** your plan limits, with the time left until each reset.
+- **5h, week:** your plan limits, with the time left until each reset. Claude Code gives these only on a Claude subscription, after the first answer.
 - **Today 2% of 10%:** how much of your weekly limit you have used today, next to a fair daily share.
 - **Empty by:** when you will reach your weekly limit at your current pace. Shown only if that is before the reset.
 
 ## Fast and private
 
-- Pure bash. It starts `tail`, now and then a few small tools, and `git` at most every 10 seconds; nothing keeps running between redraws, apart from the download of a new version. On Windows one redraw takes about 0.1 seconds, half of that Git Bash starting. On Linux it took about 15 milliseconds.
+- Pure bash. It starts `tail`, now and then a few small tools, and `git` at most every 10 seconds; nothing keeps running between redraws, apart from the download of a new version. On Windows one redraw takes about 0.1 seconds, half of that Git Bash starting. On an Apple M1 it takes about 20 milliseconds, on Linux about 15.
 - It uses no tokens, and your chats stay on your computer: the pet reads the end of the chat log there. Once a day it asks critterline.tushar.cloud and GitHub for the newest version, nothing else. `~/bin/pet update off` stops that.
 - It saves a few small files in `~/.claude/statusline-state`, readable only by you, and only when a value changed.
 

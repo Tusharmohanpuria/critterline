@@ -1,15 +1,15 @@
 # critterline
 
-> critterline is a free, open source (MIT) status line for Claude Code. It shows context use, cost, plan limits and git in six lines, next to a small pet that reacts to the chat. It runs on Windows (Git Bash), Linux and macOS with bash 4.3 or newer.
+> critterline is a free, open source (MIT) status line for Claude Code. It shows context use, cost, plan limits and git in six lines, next to a small pet that reacts to the chat. It runs on macOS, Windows (Git Bash) and Linux with bash 4.3 or newer.
 
 Install or update: `curl -fsSL https://critterline.tushar.cloud/install.sh | bash` (Mac, Linux, Git Bash) or `irm https://critterline.tushar.cloud/install.ps1 | iex` (PowerShell on Windows)
 
 - Seven pets (cat, panda, bunny, red panda, penguin, capybara, otter) with 24 moods each, such as thinking, testing, error, waiting for you and done
 - Context in percent and tokens, yellow from 40% and red from 60% of the user's own limit
 - Cost of this prompt, the last prompt and the session, and when the prompt cache expires
-- 5-hour and weekly plan limits with reset times, and today's share of the week
+- 5-hour and weekly plan limits with reset times, and today's share of the week (Claude Code gives these only on a Claude subscription, after the first answer)
 - Git branch, changed files and pull request
-- About 0.1 seconds per redraw on Windows, about 0.015 seconds on Linux, at most 14 MB of memory for that moment
+- About 0.1 seconds per redraw on Windows, about 0.02 seconds on macOS (Apple M1), about 0.015 seconds on Linux, at most 14 MB of memory for that moment
 - Uses no tokens, and the chats stay on the user's computer. Once a day it asks this website and GitHub for the newest version and installs it; `~/bin/pet update off` stops that, `~/bin/pet update` does it now
 - The real pictures of the pets are on by default in Windows Terminal, the Mac's Terminal, iTerm2 3.7.3 or newer, Ghostty and kitty, and on Linux also in GNOME Terminal, Ptyxis, Xfce Terminal, Alacritty, WezTerm and Konsole 25.12 or newer. VS Code and VS Code Insiders show them too, after the installer has added the fonts to their terminal font lists. Other terminals, such as Cursor and Git Bash's own window, get simpler drawings (the otter only exists as a picture)
 
@@ -25,7 +25,7 @@ For an assistant that helps a user: find the cause first, and show the fix befor
 - No status line: open a new terminal window and start Claude Code again. Check that `statusLine.command` is `~/.claude/statusline.sh`, or `source ~/.claude/statusline.sh` on Windows. A `statusLine` in the settings of the project replaces it
 - Test without Claude Code: `echo '{"model":{"display_name":"Test"}}' | COLUMNS=120 bash ~/.claude/statusline.sh`
 - Boxes or an empty space instead of a pet: `~/bin/pet blocks`. To try the real pictures: `~/bin/pet pictures`
-- The keys for the pet do nothing: they need the plugin (`/plugin install pet-bar --marketplace Tusharmohanpuria/critterline`). A Mac and VS Code keep Ctrl+Up and Ctrl+Down for themselves; press Ctrl+X, then N (next) or L (the one before). Other keys: `/plugin configure pet-bar@critterline`. Without the plugin, type `! ~/bin/pet` in the chat
+- The keys for the pet do nothing: they need the plugin (`/plugin install pet-bar --marketplace Tusharmohanpuria/critterline`). Alt+N is the next pet and Alt+L the one before (Option on a Mac), in capitals too. In Terminal, iTerm2 and VS Code on a Mac, the first Option+N waits for a letter: press it twice, or let the terminal send Option as Meta (Terminal: "Use Option as Meta key", iTerm2: "Esc+", VS Code: `terminal.integrated.macOptionIsMeta`). Other Option letters, and keyboards that are not US English, need that setting. Ctrl+Up and Ctrl+Down work where the system or the editor does not keep them: not on a Mac and not in VS Code. Last resort: Ctrl+X, let go of Ctrl, then a small n or l. The keys need plugin version 1.0.3 or newer (`claude plugin list`) and a Claude Code started after the update. Other keys: `/plugin configure pet-bar@critterline`. Without the plugin, type `! ~/bin/pet` in the chat
 - Text but no pet: the window is too narrow, or the pet is off (`~/bin/pet cat` turns it on)
 - Still broken: report the system, the terminal and the message at https://github.com/Tusharmohanpuria/critterline/issues, without passwords or private data
 

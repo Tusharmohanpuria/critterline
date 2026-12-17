@@ -1,6 +1,6 @@
 // DEMO (demo.js): real output of statusline.sh. PETS: where each mood sits in pics/<pet>.webp
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let pet = 'cat', step = 0, timer = 0, held = 0, rest = 0;
 
 // one mood of the picked pet on one picture
@@ -54,7 +54,7 @@ $('.line button').onclick = () => { const all = Object.keys(PETS); pick(all[(all
 $$('.copy').forEach(b => b.onclick = async () => {
   const code = b.parentElement.querySelector('code');
   try { await navigator.clipboard.writeText(code.textContent); b.textContent = 'Copied'; react(4, 3000); }
-  catch { getSelection().selectAllChildren(code); b.textContent = 'Ctrl+C'; }
+  catch { getSelection().selectAllChildren(code); b.textContent = 'Selected'; }
   setTimeout(() => b.textContent = 'Copy', 2500);
 });
 const on = (sel, mood) => $$(sel).forEach(el => ['pointerenter', 'focus'].forEach(t => el.addEventListener(t, () => react(mood, 1800))));
@@ -62,7 +62,8 @@ on('a[href*="buymeacoffee"]', 17); on('a[href*="github.com"]', 11);
 $$('.moods li').forEach(li => li.addEventListener('pointerenter', () => react(+li.firstElementChild.dataset.m, 1500)));
 $$('details').forEach(d => d.addEventListener('toggle', () => d.open && react(8, 2000)));
 
-if (still) { $('#play').dataset.on = ''; $('#play').textContent = 'Play'; }
+const rested = () => { if (calm.matches) { $('#play').dataset.on = ''; $('#play').textContent = 'Play'; clearTimeout(timer); } };
+rested(); calm.addEventListener('change', rested);
 play(0); read(); react(19, 2500);
 let saved; try { saved = localStorage.pet; } catch {}
 if (saved && saved !== 'cat' && PETS[saved]) pick(saved);

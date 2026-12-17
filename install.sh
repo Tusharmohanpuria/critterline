@@ -136,7 +136,7 @@ END_PS
   if [ -z "$C" ]; then echo "For keys that change the pet, type this in Claude Code: /plugin install pet-bar --marketplace Tusharmohanpuria/critterline"
   elif [ -f "$p/keys" ]; then { "$C" plugin marketplace update critterline && "$C" plugin update pet-bar@critterline; } < /dev/null > /dev/null 2>&1 || true
   elif [[ $("$C" plugin list < /dev/null 2> /dev/null) == *pet-bar@* ]] || { "$C" plugin marketplace add Tusharmohanpuria/critterline && "$C" plugin install pet-bar@critterline; } < /dev/null > "$b/plugin.log" 2>&1
-  then : > "$p/keys"; echo "Keys for the pet: Ctrl+Up and Ctrl+Down. In VS Code and on a Mac: Ctrl+X, then N or L. Your own keys: /plugin configure pet-bar@critterline"
+  then : > "$p/keys"; echo "Keys for the pet: Alt+N and Alt+L. On a Mac: Option+N (in Terminal, iTerm2 and VS Code twice) and Option+L. Your own keys: /plugin configure pet-bar@critterline"
   else echo "The plugin with the keys for the pet did not install. Type this in Claude Code: /plugin install pet-bar --marketplace Tusharmohanpuria/critterline"; fi
   echo "Installed. Open a new terminal window and start Claude Code there: windows that are open now get neither the new pictures nor the keys. Close VS Code completely once. Replaced files are in $b"
 }
