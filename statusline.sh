@@ -83,8 +83,9 @@ W=${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-}; [[ $W =~ ^[0-9]+$ ]] && ((W > 0 && W < S
 PCT=0; ((SIZE > 0)) && PCT=$((TOK * 100 / SIZE))
 
 E=$'\033['; RESET="${E}0m"; LABEL="${E}38;5;255m"; CYAN="${E}38;5;39m"; PINK="${E}38;5;213m"; GREY="${E}38;5;240m"
-[[ $OSTYPE == msys* ]] || LABEL="${E}39m"      # the terminal's own text colour: the Mac's Terminal is white by default
 BLUE="${E}38;5;75m"; GITC="${E}1;38;5;51m"; GREEN="${E}38;5;42m"; YELLOW="${E}38;5;221m"; RED="${E}38;5;203m"
+# Linux and the Mac often have white terminals: the terminal's own text colour, and a darker yellow and git colour
+[[ $OSTYPE == msys* ]] || LABEL="${E}39m" YELLOW="${E}38;5;172m" GITC="${E}1;38;5;31m"
 SEP="$GREY · $RESET"; GUTTER='▎'
 
 short() { # $1 number -> REPLY, like 340k or 1.0m

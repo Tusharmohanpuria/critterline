@@ -15,12 +15,12 @@ done
 echo panda > "$HOME/.claude/statusline-pets/current"; a=$(j); bash "$R/install.sh" > "$T/out" 2>&1 || no "second run: rc $?"
 [ "$a" = "$(j)" ] || no "the second run changed the settings"; [ "$("$HOME/bin/pet" back)" = "Pet: cat" ] || no "an update lost the chosen pet"
 [ "$("$HOME/bin/pet" capybara)" = "Pet: capybara" ] || no "pet capybara"
-# pictures in tested terminals by default, and an update keeps the choice made with pet (on Windows only blocks)
+# pictures in tested terminals by default, and an update keeps the choice made with pet
 p=$HOME/.claude/statusline-pets
 [ "$(cat "$p/pictures")" = tested ] || no "pictures are not set to tested"
 "$HOME/bin/pet" blocks > /dev/null; bash "$R/install.sh" > "$T/out" 2>&1; [ ! -f "$p/pictures" ] || no "an update turned the pictures on again"
-"$HOME/bin/pet" pictures > /dev/null; bash "$R/install.sh" > "$T/out" 2>&1; w=; [[ $OSTYPE != msys* ]] || w=tested
-[ -f "$p/pictures" ] && [ "$(cat "$p/pictures")" = "$w" ] || no "an update after pet pictures: '$(cat "$p/pictures")'"
+"$HOME/bin/pet" pictures > /dev/null; bash "$R/install.sh" > "$T/out" 2>&1
+[ "$(cat "$p/pictures")" = on ] || no "an update after pet pictures: '$(cat "$p/pictures")'"
 echo '{"session_id":"t","model":{"display_name":"Opus 5.5"},"context_window":{"context_window_size":200000,"total_input_tokens":0}}' | COLUMNS=112 bash "$HOME/.claude/statusline.sh" > "$T/line" 2>&1 || no "status line: rc $?"
 [ "$(wc -l < "$T/line")" -eq 6 ] && grep -q 'Opus 5.5' "$T/line" || { no "status line"; cat "$T/line"; }
 # through a pipe it never takes files from the folder it runs in
