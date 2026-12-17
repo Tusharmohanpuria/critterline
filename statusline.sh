@@ -203,6 +203,8 @@ read_chat() {
   # the last line with a time: as long as it is the same one, the number of tasks is the same as well
   [ "$bg" = 1 ] && for ((i = ${#lines[@]} - 1; i >= 0; i--)); do [[ ${lines[i]} =~ \"timestamp\":\"([0-9TZ:.-]+)\" ]] && { last=${#lines[i]}:${BASH_REMATCH[1]}; break; }; done
   for ((i = ${#lines[@]} - 1; i >= 0; i--)); do line=${lines[i]}
+    # copies of earlier steps, which newer versions of Claude Code write down too; the first line can be the end of one
+    [[ $line == '{"type":"api-request'* ]] || { ((i == 0)) && [[ $line != "{"* && $line == *'"type":"tool_'* ]]; } && continue
     if [[ $line == *'"type":"tool_use"'* ]]; then
       [ -n "$state" ] && [ "$state" != work ] && break
       [ -z "$state" ] && { state=work
