@@ -52,7 +52,7 @@ It needs bash 4.3 or newer (a Mac gets it with [Homebrew](https://brew.sh), the 
 | `! ~/bin/pet blocks` / `pictures` | simple drawings for any terminal, or the real pictures |
 | `! ~/bin/pet off` | hides it, the numbers stay |
 
-**With keys:** this Claude Code plugin changes the pet with <kbd>Ctrl</kbd>+<kbd>↑</kbd> and <kbd>Ctrl</kbd>+<kbd>↓</kbd>. A Mac and VS Code keep those keys for themselves: there, press <kbd>Ctrl</kbd>+<kbd>X</kbd> and then <kbd>N</kbd> (next) or <kbd>L</kbd> (the last one). For keys of your own, type `/plugin configure pet-bar@critterline`, for example `f6` or `alt+n`.
+**With keys:** this Claude Code plugin changes the pet with <kbd>Ctrl</kbd>+<kbd>↑</kbd> and <kbd>Ctrl</kbd>+<kbd>↓</kbd>. A Mac and VS Code keep those keys for themselves: there, press <kbd>Ctrl</kbd>+<kbd>X</kbd> and then <kbd>N</kbd> (next) or <kbd>L</kbd> (the one before). For keys of your own, type `/plugin configure pet-bar@critterline`, for example `f6` or `alt+n`.
 
 ```
 /plugin install pet-bar --marketplace Tusharmohanpuria/critterline
