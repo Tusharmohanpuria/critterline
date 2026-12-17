@@ -70,7 +70,7 @@ for a in cat panda bunny redpanda penguin capybara otter; do echo $a > "$P/curre
 shows() { # $1 real or drawn, then the terminal's variables
   local want=$1 got=drawn; shift; ((n++))
   printf '%s' "$new" | env -u TERM_PROGRAM -u VTE_VERSION -u ALACRITTY_WINDOW_ID -u KITTY_WINDOW_ID -u KONSOLE_VERSION -u WT_SESSION -u TERMINAL_EMULATOR -u ConEmuPID -u SSH_CONNECTION "$@" COLUMNS=112 STATUSLINE_STATE="$T/st" STATUSLINE_PETS="$P" bash "$X" > "$T/o" 2> "$T/e"
-  LC_ALL=C grep -q $'\xf4\x80' "$T/o" && got=real; [ "$got" = "$want" ] && [ ! -s "$T/e" ] || { ((bad++)); echo "BAD pictures '$(cat "$P/pictures")' with $*: $got $(head -c 160 "$T/e")"; }; }
+  LC_ALL=C grep -q $'\xf3[\xb2-\xb7]' "$T/o" && got=real; [ "$got" = "$want" ] && [ ! -s "$T/e" ] || { ((bad++)); echo "BAD pictures '$(cat "$P/pictures")' with $*: $got $(head -c 160 "$T/e")"; }; }
 echo cat > "$P/current"; echo tested > "$P/pictures"
 # Ghostty, kitty and iTerm2 get the image once and placeholders in the text; without a way to the terminal it is the drawing
 photo() { # $1 sent, kept (placeholders, nothing sent) or drawn, then the terminal's variables
