@@ -48,8 +48,8 @@ elif [ "$REAL" = tested ]; then
   case $TERM_PROGRAM in Apple_Terminal | kgx) ;; WezTerm) [[ $OSTYPE == linux* ]] || REAL= ;; '' | tmux) [[ $OSTYPE == linux* && -n $VTE_VERSION$ALACRITTY_WINDOW_ID$KONSOLE_VERSION ]] || REAL= ;; *) REAL= ;; esac
   [ -z "$KITTY_WINDOW_ID" ] && [[ ${KONSOLE_VERSION:-251200} =~ ^[0-9]{6}$ ]] && ((10#${KONSOLE_VERSION:-251200} >= 251200)) || REAL=; fi
 PICS=$PETS/$PET.txt; [ -z "$OLD" ] && [ "$TERM_PROGRAM${CODE:+-}" != vscode ] && [ -n "$REAL" ] && [ ! -f "$PETS/blocks-$WT_SESSION" ] && [ -f "$PETS/real/$PET.txt" ] && PICS=$PETS/real/$PET.txt      # real pictures need the StatusPet fonts
-# VS Code shows the background where a tile ends between two pixels: the same pictures from letters with stronger edges, which cost more to draw
-[ -z "$CODE" ] || [[ $PICS != */real/* ]] || [ ! -f "$PETS/real/code/$PET.txt" ] || PICS=$PETS/real/code/$PET.txt
+# VS Code and WezTerm show the background where a tile ends between two pixels: the same pictures from letters with stronger edges, which cost more to draw
+[[ -z $CODE && $TERM_PROGRAM != WezTerm || $PICS != */real/* ]] || [ ! -f "$PETS/real/code/$PET.txt" ] || PICS=$PETS/real/code/$PET.txt
 [[ $PICS == */real/* ]] || IMG=
 [ "$PET" = off ] || [ -f "$PICS" ] || PICS=$PETS/cat.txt
 LOG=; [ -f "$PICS" ] && [[ $IN =~ \"transcript_path\":\ *\"([^\"]+)\" ]] && LOG=${BASH_REMATCH[1]//\\\\/\\}
