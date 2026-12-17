@@ -42,7 +42,7 @@ main() { # $1: this file, empty when it comes through a pipe
     echo "This needs bash 4.3 or newer, and this is $BASH_VERSION. On a Mac: install Homebrew from https://brew.sh, then run the same command again. On Linux: update bash."; exit 1
   fi
   local d=$HOME/.claude from= tmp= win= v= c l t f F a r m ok=1; local p=$d/statusline-pets b
-  b=$d/backups/critterline-$(date +%Y%m%d-%H%M%S); case $(uname -s) in MINGW* | MSYS* | CYGWIN*) win=1 ;; esac
+  b=$d/backups/critterline-$(date +%Y%m%d-%H%M%S)-$$; case $(uname -s) in MINGW* | MSYS* | CYGWIN*) win=1 ;; esac
   [ ! -f "$1" ] || from=$(cd "$(dirname "$1")" && pwd)
   if [ -z "$from" ] || [ ! -f "$from/pets/cat.txt" ]; then      # not in a clone: fetch the files
     tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT; from=$tmp; echo "Downloading critterline (about 12 MB)..."
@@ -81,7 +81,7 @@ $k = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts'; if (-not (Test-
 Add-Type -Namespace W -Name F -MemberDefinition '[DllImport("gdi32.dll",CharSet=CharSet.Unicode)]public static extern int AddFontResourceW(string f);'
 $list = @(); foreach ($f in Get-ChildItem "$env:LOCALAPPDATA\Microsoft\Windows\Fonts\StatusPet4-*.ttf") { $a = $f.BaseName.Substring(11); $n = 'StatusPet4 ' + $a.Substring(0,1).ToUpper() + $a.Substring(1); $list += $n; New-ItemProperty $k -Name "$n (TrueType)" -Value $f.FullName -PropertyType String -Force | Out-Null; [void][W.F]::AddFontResourceW($f.FullName) }
 $wt = "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json"
-if (Test-Path $wt) { $x = [IO.File]::ReadAllText($wt); $y = [regex]::Replace(($x -replace ',\s*StatusPet3 \w+', ''), '("face"\s*:\s*")(?![^"]*StatusPet4)([^"]+)"', ('$1$2, ' + ($list -join ', ') + '"'))
+if (Test-Path $wt) { $x = [IO.File]::ReadAllText($wt); $y = [regex]::Replace(($x -replace ',\s*StatusPet3 \w+', ''), '("face"\s*:\s*")(?![^"]*StatusPet4)((?:[^"\\]|\\.)+)"', ('$1$2, ' + ($list -join ', ') + '"'))
   # no font chosen yet, as on a new computer: the standard one and the pets, for all profiles
   $face = '"face": "Cascadia Mono, ' + ($list -join ', ') + '"'; $m = [regex]::Match($y, '"defaults"\s*:\s*\{(?:[^{}"]|"(?:[^"\\]|\\.)*"|\{[^{}]*\})*\}')
   if ($m.Success -and $m.Value -notmatch 'StatusPet4') { $o = $m.Value

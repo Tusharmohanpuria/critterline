@@ -151,7 +151,8 @@ export const register: Register = (on, options) => {
       bashes: async () => {
         const own = await $.env.get('CLAUDE_CODE_GIT_BASH_PATH')
         if ((await $.env.get('OS')) !== 'Windows_NT') return [own ?? 'bash']
-        const git = [await $.env.get('ProgramFiles'), `${await $.env.get('LOCALAPPDATA')}/Programs`, await $.env.get('ProgramFiles(x86)'), 'C:/Program Files']
+        const local = await $.env.get('LOCALAPPDATA')
+        const git = [await $.env.get('ProgramFiles'), local && `${local}/Programs`, await $.env.get('ProgramFiles(x86)'), 'C:/Program Files']
         return [...(own ? [own] : []), ...git.filter(Boolean).map(dir => `${dir}/Git/bin/bash.exe`)]
       },
       session: () => $.session.id(),

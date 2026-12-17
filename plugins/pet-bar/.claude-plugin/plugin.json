@@ -1,6 +1,6 @@
 {
   "name": "pet-bar",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Colours the line under the status line and switches the status line pet with two keys",
   "types": "./types/index.d.ts",
   "userConfig": {

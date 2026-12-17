@@ -30,6 +30,7 @@ if command -v powershell.exe > /dev/null && command -v cygpath > /dev/null; then
 {"profiles":{"defaults":{"c":{"dark":"d"},"font":{"size":11}},"list":[]}}|{"profiles":{"defaults":{"c":{"dark":"d"},"font":{FACE,"size":11}},"list":[]}}
 {"profiles":{"defaults":{"font":{}},"list":[{"font":{"face":"Hack"}}]}}|{"profiles":{"defaults":{"font":{FACE}},"list":[{"font":{"face":"Hack,StatusPet4Cat,StatusPet4Panda"}}]}}
 {"profiles":{"defaults":{"font":{"face":"Hack"}}}}|{"profiles":{"defaults":{"font":{"face":"Hack,StatusPet4Cat,StatusPet4Panda"}}}}
+{"profiles":{"defaults":{"font":{"face":"a\"b"}}}}|{"profiles":{"defaults":{"font":{"face":"a\"b,StatusPet4Cat,StatusPet4Panda"}}}}
 {"profiles":{"defaults":{"font":{"face":"Hack, StatusPet3 Cat, StatusPet3 Redpanda"}}}}|{"profiles":{"defaults":{"font":{"face":"Hack,StatusPet4Cat,StatusPet4Panda"}}}}
 {"profiles":{"defaults":{"fontFace":"Hack"}}}|{"profiles":{"defaults":{"fontFace":"Hack"}}}
 END

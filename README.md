@@ -36,7 +36,7 @@ In PowerShell on Windows:
 irm https://critterline.tushar.cloud/install.ps1 | iex
 ```
 
-That sets up everything. Then open a new terminal window and start Claude Code. It updates itself once a day; `~/bin/pet update` does it now, `~/bin/pet update off` stops it.
+That sets up everything. Then open a new terminal window and start Claude Code. It updates itself once a day; in the chat, `! ~/bin/pet update` does it now and `! ~/bin/pet update off` stops it.
 
 If something does not work, [ask Claude](https://critterline.tushar.cloud/#help).
 
@@ -79,7 +79,7 @@ The real pictures are on by default in Windows Terminal, the Mac's Terminal, iTe
 
 ## Remove
 
-Delete the `statusLine` entry in `~/.claude/settings.json`, then `~/.claude/statusline.sh`, `~/.claude/statusline-pets`, `~/.claude/statusline-state`, `~/bin/pet` and the `StatusPet3` fonts.
+Delete the `statusLine` entry in `~/.claude/settings.json`, then `~/.claude/statusline.sh`, `~/.claude/statusline-pets`, `~/.claude/statusline-state`, `~/bin/pet` and the `StatusPet4` fonts. Take the `StatusPet4` names out of the font lists of Windows Terminal (`font.face`) and VS Code (`terminal.integrated.fontFamily`), and remove the plugin with the keys: `/plugin uninstall pet-bar@critterline`.
 
 ## Development
 
