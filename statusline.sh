@@ -25,7 +25,16 @@ if [ "$PET" = auto ]; then   # another one every EVERY minutes: each of them onc
 # An administrator window outside Windows Terminal is the old console, which cannot show the picture fonts. Only an
 # administrator can read that folder.
 OLD=; [ -z "$WT_SESSION" ] && { : < /c/Windows/System32/config; } 2>/dev/null && OLD=1
-PICS=$PETS/$PET.txt; [ -z "$OLD" ] && [ "$TERM_PROGRAM" != vscode ] && [ -f "$PETS/pictures" ] && [ ! -f "$PETS/blocks-$WT_SESSION" ] && [ -f "$PETS/real/$PET.txt" ] && PICS=$PETS/real/$PET.txt      # real pictures need the StatusPet fonts
+# The file "pictures" turns the real pictures on. With the word "tested" in it (the installer's choice) only terminals that
+# passed the test show them: kitty and Konsole before 25.12 draw the colour fonts as grey shapes, Git Bash's own window and WezTerm on a Mac
+# as boxes. Windows Terminal has no name in TERM_PROGRAM, and WT_SESSION is missing when Windows opens it for another program.
+WIN=; [[ $OSTYPE == msys* || $OSTYPE == cygwin* ]] && WIN=1      # Git Bash says msys, from bash 5.3 on cygwin
+REAL=; [ -f "$PETS/pictures" ] && { read -r REAL < "$PETS/pictures"; REAL=${REAL:-on}; }
+if [ "$REAL" = tested ] && [ -n "$WIN" ]; then [ -z "$TERM_PROGRAM$ALACRITTY_WINDOW_ID$TERMINAL_EMULATOR" ] || REAL=
+elif [ "$REAL" = tested ]; then
+  case $TERM_PROGRAM in Apple_Terminal) ;; WezTerm) [[ $OSTYPE == linux* ]] || REAL= ;; '' | tmux) [ -n "$VTE_VERSION$ALACRITTY_WINDOW_ID$KONSOLE_VERSION" ] || REAL= ;; *) REAL= ;; esac
+  [ -z "$KITTY_WINDOW_ID" ] && [[ ${KONSOLE_VERSION:-251200} =~ ^[0-9]{6}$ ]] && ((10#${KONSOLE_VERSION:-251200} >= 251200)) || REAL=; fi
+PICS=$PETS/$PET.txt; [ -z "$OLD" ] && [ "$TERM_PROGRAM" != vscode ] && [ -n "$REAL" ] && [ ! -f "$PETS/blocks-$WT_SESSION" ] && [ -f "$PETS/real/$PET.txt" ] && PICS=$PETS/real/$PET.txt      # real pictures need the StatusPet fonts
 [ "$PET" = off ] || [ -f "$PICS" ] || PICS=$PETS/cat.txt
 LOG=; [ -f "$PICS" ] && [[ $IN =~ \"transcript_path\":\ *\"([^\"]+)\" ]] && LOG=${BASH_REMATCH[1]//\\\\/\\}
 [ -n "$LOG" ] && [ -f "$LOG" ] && exec 3< <(tail -c 24000 "$LOG" 2>/dev/null) || LOG=
@@ -76,6 +85,8 @@ PCT=0; ((SIZE > 0)) && PCT=$((TOK * 100 / SIZE))
 
 E=$'\033['; RESET="${E}0m"; LABEL="${E}38;5;255m"; CYAN="${E}38;5;39m"; PINK="${E}38;5;213m"; GREY="${E}38;5;240m"
 BLUE="${E}38;5;75m"; GITC="${E}1;38;5;51m"; GREEN="${E}38;5;42m"; YELLOW="${E}38;5;221m"; RED="${E}38;5;203m"
+# Linux and the Mac often have white terminals: the terminal's own text colour, and a darker yellow and git colour
+[ -n "$WIN" ] || LABEL="${E}39m" YELLOW="${E}38;5;172m" GITC="${E}1;38;5;31m"
 SEP="$GREY · $RESET"; GUTTER='▎'
 
 short() { # $1 number -> REPLY, like 340k or 1.0m
@@ -293,7 +304,8 @@ for i in 0 1 2 3 4 5; do
   CAT[i]=${x// /$NBSP}$RESET; done
 if ((ROW == 1)); then T+=("") W+=(0); T[0]+=${PAD:W + ${#SAY} + 4}$CATC\"$SAY\"$RESET$NBSP$NBSP W[0]=$at
 else   # a label like the ones on the sticker sheets: dark brown on cream, round ends, centred below the picture
-  CAT[5]="${E}38;2;253;231;196m${ENDS% *}${E}1;38;2;58;34;24;48;2;253;231;196m$NBSP${SAY// /$NBSP}$NBSP$RESET${E}38;2;253;231;196m${ENDS#* }$RESET"
+  x='2;253;231;196' p='2;58;34;24'; [ "$TERM_PROGRAM" != Apple_Terminal ] || x='5;223' p='5;235'      # the Mac's Terminal knows only 256 colours
+  CAT[5]="${E}38;${x}m${ENDS% *}${E}1;38;$p;48;${x}m$NBSP${SAY// /$NBSP}$NBSP$RESET${E}38;${x}m${ENDS#* }$RESET"
   W[5]=$((W[5] + LW)); ((LW)) || CAT[5]=${PAD:0:(PW - ${#SAY} - 4) / 2}${CAT[5]}
 fi
 OUT=; for i in 0 1 2 3 4 5; do OUT+=${T[i]}${PAD:W[i]}${CAT[i]}$'\n'; done
