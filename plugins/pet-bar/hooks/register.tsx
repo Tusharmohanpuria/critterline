@@ -137,7 +137,7 @@ export const register: Register = (on, options) => {
   // the next pet or the one before: the key is taken at once, the work goes on behind it
   // a Mac keeps ctrl+up and ctrl+down for itself, so with those two a pair works as well
   const both = (key: string, usual: string, pair: string) => (key === usual ? [key, pair] : [key])
-  const keys = { '': both(spelled(options.nextPetKey), 'ctrl+up', 'ctrl+x n'), back: both(spelled(options.previousPetKey), 'ctrl+down', 'ctrl+x b') }
+  const keys = { '': both(spelled(options.nextPetKey), 'ctrl+up', 'ctrl+x n'), back: both(spelled(options.previousPetKey), 'ctrl+down', 'ctrl+x l') }
   const last = (key: string) => (key.includes(' ') ? key : key.split('+').pop()!)
   for (const key of new Set(Object.values(keys).flat().filter(Boolean).map(last))) on('ui.key', { component: 'Prompt', key }, ($, e, next) => {
     const way = keys[''].some(key => isKey(key, e)) ? '' : keys.back.some(key => isKey(key, e)) ? 'back' : null

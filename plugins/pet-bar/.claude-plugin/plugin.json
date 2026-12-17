@@ -13,7 +13,7 @@
     "previousPetKey": {
       "type": "string",
       "title": "Key for the pet before",
-      "description": "With ctrl+down, the pair ctrl+x b works too. For example alt+b or f7. Empty turns the key off.",
+      "description": "With ctrl+down, the pair ctrl+x l works too. For example alt+b or f7. Empty turns the key off.",
       "default": "ctrl+down"
     }
   },

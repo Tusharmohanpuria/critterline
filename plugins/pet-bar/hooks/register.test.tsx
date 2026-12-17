@@ -81,7 +81,7 @@ test('the keys come from the settings, and an empty one is off', () => {
     register(((event: string, matcher: any) => { if (event === 'ui.key') found.push(matcher.key) }) as any, { nextPetKey, previousPetKey } as any)
     return found
   }
-  expect(keys('Ctrl + Up', 'ctrl+down')).toEqual(['up', 'ctrl+x n', 'down', 'ctrl+x b'])
+  expect(keys('Ctrl + Up', 'ctrl+down')).toEqual(['up', 'ctrl+x n', 'down', 'ctrl+x l'])
   expect(keys('ctrl+up', 'alt+up')).toEqual(['up', 'ctrl+x n'])
   expect(keys('alt+n', 'alt+b')).toEqual(['n', 'b'])
   expect(keys('ctrl+x n', 'f6')).toEqual(['ctrl+x n', 'f6'])

@@ -34,7 +34,7 @@ On Windows run it in Git Bash. If it ends with "One step left", follow that inst
 
 If something does not work, [ask Claude](https://critterline.tushar.cloud/#help).
 
-It needs bash 4.3 or newer (on a Mac, run `brew install bash` first; the installer finds it). The installer changes files for your user only: `~/.claude/statusline.sh`, `~/.claude/statusline-pets`, `~/bin/pet`, the `statusLine` setting, seven fonts and, on Windows, the font list of Windows Terminal. Your old status line, `pet` command and settings are copied to `~/.claude/backups` first.
+It needs bash 4.3 or newer (on a Mac, run `brew install bash` first, with [Homebrew](https://brew.sh); the installer finds it). The installer changes files for your user only: `~/.claude/statusline.sh`, `~/.claude/statusline-pets`, `~/bin/pet`, the `statusLine` setting, seven fonts and, on Windows, the font list of Windows Terminal. Your old status line, `pet` command and settings are copied to `~/.claude/backups` first.
 
 ## Change the pet
 
@@ -46,7 +46,7 @@ It needs bash 4.3 or newer (on a Mac, run `brew install bash` first; the install
 | `! ~/bin/pet blocks` / `pictures` | simple drawings for any terminal, or the real pictures |
 | `! ~/bin/pet off` | hides it, the numbers stay |
 
-**With keys:** this Claude Code plugin changes the pet with <kbd>Ctrl</kbd>+<kbd>↑</kbd> and <kbd>Ctrl</kbd>+<kbd>↓</kbd>. A Mac keeps those keys for itself: there, press <kbd>Ctrl</kbd>+<kbd>X</kbd> and then <kbd>N</kbd> (next) or <kbd>B</kbd> (back). The keys can be changed in its settings.
+**With keys:** this Claude Code plugin changes the pet with <kbd>Ctrl</kbd>+<kbd>↑</kbd> and <kbd>Ctrl</kbd>+<kbd>↓</kbd>. A Mac keeps those keys for itself: there, press <kbd>Ctrl</kbd>+<kbd>X</kbd> and then <kbd>N</kbd> (next) or <kbd>L</kbd> (the last one). The keys can be changed in its settings.
 
 ```
 /plugin install pet-bar --marketplace Tusharmohanpuria/critterline
