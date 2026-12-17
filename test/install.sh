@@ -42,6 +42,14 @@ END
   mkdir -p "$T/nops"; printf '#!/bin/sh\nexit 1\n' > "$T/nops/powershell.exe"; chmod +x "$T/nops/powershell.exe"; p=$HOME/.claude/statusline-pets
   ! PATH=$T/nops:$PATH bash "$R/install.sh" > "$T/out" 2>&1 && grep -q 'did not take the fonts' "$T/out" && ! grep -q '^Installed' "$T/out" && [ ! -f "$p/pictures" ] || { no "refused fonts"; cat "$T/out"; }
   bash "$R/install.sh" > "$T/out" 2>&1 && [ "$(cat "$p/pictures")" = tested ] || no "no pictures after the second try"
+  # a font that a window holds open is replaced all the same; one that cannot be moved either keeps its place, and the installer does not say that it worked
+  F=$(cygpath "$LOCALAPPDATA")/Microsoft/Windows/Fonts; f=$F/StatusPet4-cat.ttf
+  hold() { rm -f "$T/held" "$T/go"; HELD=$(cygpath -w "$T/held") GO=$(cygpath -w "$T/go") FONT=$(cygpath -w "$f") powershell.exe -NoProfile -Command "\$s = [IO.File]::Open(\$env:FONT, 'Open', 'Read', '$1'); New-Item \$env:HELD | Out-Null; for (\$i = 0; \$i -lt 600 -and -not (Test-Path \$env:GO); \$i++) { Start-Sleep -Milliseconds 200 }; \$s.Close()" & 
+    for i in {1..100}; do [ -f "$T/held" ] && return; sleep 0.2; done; no "the font is not held"; }
+  echo old >> "$f"; hold 'Read, Delete'; ! cp "$R/fonts/StatusPet4-cat.ttf" "$f" 2> /dev/null || no "the font was not in use"
+  bash "$R/install.sh" > "$T/out" 2>&1 && grep -q '^Installed' "$T/out" && cmp -s "$R/fonts/StatusPet4-cat.ttf" "$f" || { no "a font in use"; cat "$T/out"; }; : > "$T/go"; wait
+  echo old >> "$f"; hold Read; ! bash "$R/install.sh" > "$T/out" 2>&1 && grep -q 'StatusPet4-cat.ttf could not be replaced' "$T/out" && ! grep -q '^Installed' "$T/out" && [ -s "$f" ] && [ ! -f "$p/pictures" ] || { no "a font that stays"; cat "$T/out"; }; : > "$T/go"; wait
+  bash "$R/install.sh" > "$T/out" 2>&1 && cmp -s "$R/fonts/StatusPet4-cat.ttf" "$f" && [ "$(ls -d "$HOME"/.claude/backups/critterline-*/fonts | wc -l)" -le 1 ] && [ -f "$p/pictures" ] || { no "the font after its window is closed"; cat "$T/out"; }
 fi
 # the plugin with the keys: installed once, then only updated; not when there is one already; and a command to type when it fails
 k=$HOME/.claude/statusline-pets/keys; plug() { : > "$T/claude"; bash "$R/install.sh" > "$T/out" 2>&1 || no "plugin: rc $?"; [ "$(tr '\n' ';' < "$T/claude")" = "$1" ] || no "plugin: $(cat "$T/claude")"; }

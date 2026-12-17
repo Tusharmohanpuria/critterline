@@ -43,7 +43,7 @@ main() { # $1: this file, empty when it comes through a pipe
     done
     echo "This needs bash 4.3 or newer, and this is $BASH_VERSION. On a Mac: install Homebrew from https://brew.sh, then run the same command again. On Linux: update bash."; exit 1
   fi
-  local d=$HOME/.claude from= tmp= win= v= c l t f F a r m ok=1; local p=$d/statusline-pets b
+  local d=$HOME/.claude from= tmp= win= v= c l t f F a r m n= ok=1; local p=$d/statusline-pets b
   b=$d/backups/critterline-$(date +%Y%m%d-%H%M%S)-$$; case $(uname -s) in MINGW* | MSYS* | CYGWIN*) win=1 ;; esac
   [ ! -f "$1" ] || from=$(cd "$(dirname "$1")" && pwd)
   if [ -z "$from" ] || [ ! -f "$from/pets/cat.txt" ]; then      # not in a clone: fetch the files
@@ -75,13 +75,17 @@ main() { # $1: this file, empty when it comes through a pipe
   if [ -n "$win" ]; then F=$(cygpath "$LOCALAPPDATA")/Microsoft/Windows/Fonts
   elif [ "$(uname -s)" = Darwin ]; then F=$HOME/Library/Fonts; else F=${XDG_DATA_HOME:-$HOME/.local/share}/fonts; fi
   mkdir -p "$F"
-  for a in "$from"/fonts/*.ttf; do f=$F/${a##*/}; cmp -s "$a" "$f" 2> /dev/null || cp "$a" "$f" || echo "${a##*/} is in use: close the terminals and run this again."; done
+  rm -rf "$d"/backups/critterline-*/fonts 2> /dev/null || true      # replaced fonts of the last time, 17 MB; Windows keeps one that a window still uses
+  for a in "$from"/fonts/*.ttf; do f=$F/${a##*/}; ! cmp -s "$a" "$f" 2> /dev/null || continue
+    m=; if [ -n "$win" ] && [ -f "$f" ]; then m=$b/fonts/${a##*/}; mkdir -p "$b/fonts"; mv "$f" "$m" 2> /dev/null || m=; fi      # Windows does not overwrite a font in use, but moves it
+    if cp "$a" "$f"; then n="$n ${a##*/}"; else ok=; [ -z "$m" ] || mv "$m" "$f" || true; echo "${a##*/} could not be replaced."; fi; done
   if [ -n "$win" ]; then
     cat > "$b/fonts.ps1" <<'END_PS'      # run as a file: through a pipe, Windows PowerShell can cut a long line in two
 $ErrorActionPreference = 'Stop'
 $k = 'HKCU:\Software\' + $(if ($env:PET_TEST_KEY) { $env:PET_TEST_KEY } else { 'Microsoft\Windows NT\CurrentVersion\Fonts' }); if (-not (Test-Path $k)) { New-Item $k -Force | Out-Null }
-Add-Type -Namespace W -Name F -MemberDefinition '[DllImport("gdi32.dll",CharSet=CharSet.Unicode)]public static extern int AddFontResourceW(string f);'
-$list = @(); foreach ($f in Get-ChildItem "$env:LOCALAPPDATA\Microsoft\Windows\Fonts\StatusPet4-*.ttf") { $a = $f.BaseName.Substring(11); $n = 'StatusPet4 ' + $a.Substring(0,1).ToUpper() + $a.Substring(1); $list += $n; New-ItemProperty $k -Name "$n (TrueType)" -Value $f.FullName -PropertyType String -Force | Out-Null; if (-not $env:PET_TEST_KEY) { [void][W.F]::AddFontResourceW($f.FullName) } }
+Add-Type -Namespace W -Name F -MemberDefinition '[DllImport("gdi32.dll",CharSet=CharSet.Unicode)]public static extern int AddFontResourceW(string f); [DllImport("gdi32.dll",CharSet=CharSet.Unicode)]public static extern bool RemoveFontResourceW(string f); [DllImport("user32.dll")]public static extern IntPtr SendMessageTimeoutW(IntPtr h, uint m, IntPtr w, IntPtr l, uint o, uint t, out IntPtr r);'
+$list = @(); foreach ($f in Get-ChildItem "$env:LOCALAPPDATA\Microsoft\Windows\Fonts\StatusPet4-*.ttf") { $a = $f.BaseName.Substring(11); $n = 'StatusPet4 ' + $a.Substring(0,1).ToUpper() + $a.Substring(1); $list += $n; New-ItemProperty $k -Name "$n (TrueType)" -Value $f.FullName -PropertyType String -Force | Out-Null; if (-not $env:PET_TEST_KEY) { if ("$env:PET_NEW " -like "* $($f.Name) *") { for ($i = 0; $i -lt 99 -and [W.F]::RemoveFontResourceW($f.FullName); $i++) { } }; [void][W.F]::AddFontResourceW($f.FullName) } }
+if ($env:PET_NEW -and -not $env:PET_TEST_KEY) { $r = [IntPtr]::Zero; [void][W.F]::SendMessageTimeoutW([IntPtr]0xffff, 0x1D, [IntPtr]::Zero, [IntPtr]::Zero, 2, 1000, [ref]$r) }      # WM_FONTCHANGE, to all windows
 $wt = "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json"
 if (Test-Path $wt) { $x = [IO.File]::ReadAllText($wt); $y = [regex]::Replace(($x -replace ',\s*StatusPet3 \w+', ''), '("face"\s*:\s*")(?!(?:[^"\\]|\\.)*StatusPet4)((?:[^"\\]|\\.)+)"', ('$1$2, ' + ($list -join ', ') + '"'))
   # no font chosen yet, as on a new computer: the standard one and the pets, for all profiles
@@ -97,7 +101,7 @@ foreach ($n in $list) { if (-not (Test-Path (Get-ItemProperty $k).("$n (TrueType
 $o = Get-ItemProperty $k; foreach ($n in $o.PSObject.Properties.Name) { if ($n -like 'StatusPet3 *') { Remove-ItemProperty $k $n } }
 Remove-Item "$env:LOCALAPPDATA\Microsoft\Windows\Fonts\StatusPet3-*.ttf" -ErrorAction SilentlyContinue
 END_PS
-    PET_BACKUP=$(cygpath -w "$b") powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$b/fonts.ps1")" || ok=; rm -f "$b/fonts.ps1"
+    PET_NEW=$n PET_BACKUP=$(cygpath -w "$b") powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$b/fonts.ps1")" || ok=; rm -f "$b/fonts.ps1"
   else
     rm -f "$F"/StatusPet3-*.ttf
     command -v fc-cache > /dev/null && fc-cache -f "$F" || true
@@ -112,7 +116,7 @@ END_PS
   [ -f "$p/blocks" ] || [ -s "$p/pictures" ] || { [ -z "$win" ] && [ -f "$p/pictures" ]; } || echo tested > "$p/pictures"
   if [ -z "$ok" ]; then
     [ "$(cat "$p/pictures" 2> /dev/null)" != tested ] || rm "$p/pictures"
-    echo "Windows did not take the fonts of the pets (the error is above), so the pet is a simple drawing. The rest is installed. Run this again, or ask Claude: https://critterline.tushar.cloud/#help"; exit 1
+    echo "The computer did not take the fonts of the pets (the error is above), so the pet is a simple drawing. The rest is installed. Run this again, or ask Claude: https://critterline.tushar.cloud/#help"; exit 1
   fi
   if [ -z "$win" ] && [[ $(uname -r) == *[Mm]icrosoft* ]]; then echo "This is Linux inside Windows (WSL). If you use Claude Code in Windows itself, run the command in Git Bash too."; fi
   # a download from GitHub has its version in this file, a clone does not, and only the first updates itself
