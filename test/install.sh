@@ -3,15 +3,40 @@
 cd "$(dirname "$0")/.." || exit 1; R=$PWD; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; export HOME=$T/home; bad=0
 no() { ((bad++)); echo "BAD $*"; }
 j() { tr -d ' \r\n' < "$HOME/.claude/settings.json"; }
-for s in none empty '{}' '{"model":"opus"}' '{"statusLine":{"type":"command","command":"other.sh"},"model":"opus"}'; do
+mkdir -p "$T/nojq"; printf '#!/bin/sh\nexit 1\n' > "$T/nojq/jq"; chmod +x "$T/nojq/jq"; P0=$PATH
+for how in jq nojq; do [ $how = jq ] || PATH=$T/nojq:$P0      # nojq: a computer without a working jq
+for s in none empty '{}' '{"model":"opus"}' '{"statusLine":null,"model":"opus","z":"other.sh"}' '{"statusLine":{"type":"command","command":"other.sh"},"model":"opus"}' '{"a":{"b":1},"statusLine":{"type":"command","command":"echo \"${x}\" } other.sh","padding":0},"model":"opus"}'; do
   rm -rf "$HOME"; mkdir -p "$HOME/.claude"
   case $s in none) ;; empty) : > "$HOME/.claude/settings.json" ;; *) echo "$s" > "$HOME/.claude/settings.json" ;; esac
   bash "$R/install.sh" > "$T/out" 2>&1 || { no "settings $s: rc $?"; cat "$T/out"; }
-  if command -v jq > /dev/null || [[ $s != *other.sh* ]]; then [[ $(j) == *'"statusLine":{"type":"command","command":"'*'~/.claude/statusline.sh"}'* ]] || no "settings $s: $(j)"
+  if { [ $how = jq ] && command -v jq > /dev/null; } || [[ $s != *null* ]]; then [[ $(j) == *'"statusLine":{"type":"command","command":"'*'~/.claude/statusline.sh"}'* ]] || no "settings $s: $(j)"
   else grep -q 'One step left: in ' "$T/out" || no "settings $s: no advice"; fi
   [[ $s != *model* ]] || [[ $(j) == *'"model":"opus"'* ]] || no "settings $s: lost the other setting"
-  ! command -v jq > /dev/null || jq -e . "$HOME/.claude/settings.json" > /dev/null || no "settings $s: not JSON any more"
-done
+  [[ $s != *padding* ]] || [[ $(j) == '{"a":{"b":1},"statusLine":{"type":"command","command":"'*'"},"model":"opus"}' ]] || no "$how, settings $s: $(j)"
+  PATH=$P0; ! command -v jq > /dev/null || jq -e . "$HOME/.claude/settings.json" > /dev/null || no "settings $s: not JSON any more"
+  [ $how = jq ] || PATH=$T/nojq:$P0
+done; done; PATH=$P0
+# Windows Terminal: the fonts of the pets get into its settings, whatever is there already
+if command -v powershell.exe > /dev/null && command -v cygpath > /dev/null; then
+  { echo '$list = "StatusPet3 Cat", "StatusPet3 Panda"; $env:PET_BACKUP = $env:TB'; sed -n '/^if (Test-Path \$wt)/,/^foreach/p' "$R/install.sh" | sed '$d'; } > "$T/wt"; n=0; f='"face":"CascadiaMono,StatusPet3Cat,StatusPet3Panda"'
+  while IFS='|' read -r from want; do ((n++)); printf '%s' "$from" > "$T/wt.json"
+    for i in 1 2; do { echo '$wt = $env:TW'; cat "$T/wt"; } > "$T/wt.ps1"; TB=$(cygpath -w "$T") TW=$(cygpath -w "$T/wt.json") powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$T/wt.ps1")" > "$T/out" 2>&1 || no "Windows Terminal $n: rc $?"; done
+    [ "$(tr -d ' \r\n' < "$T/wt.json")" = "${want//FACE/$f}" ] || { no "Windows Terminal $n: $(cat "$T/wt.json")"; cat "$T/out"; }
+  done <<'END'
+{"profiles":{"defaults":{},"list":[{"a":{"b":1}}]}}|{"profiles":{"defaults":{"font":{FACE}},"list":[{"a":{"b":1}}]}}
+{"profiles":{"defaults": { "x": "a}b", "y": 0.5 },"list":[]}}|{"profiles":{"defaults":{"font":{FACE},"x":"a}b","y":0.5},"list":[]}}
+{"profiles":{"defaults":{"c":{"dark":"d"},"font":{"size":11}},"list":[]}}|{"profiles":{"defaults":{"c":{"dark":"d"},"font":{FACE,"size":11}},"list":[]}}
+{"profiles":{"defaults":{"font":{}},"list":[{"font":{"face":"Hack"}}]}}|{"profiles":{"defaults":{"font":{FACE}},"list":[{"font":{"face":"Hack,StatusPet3Cat,StatusPet3Panda"}}]}}
+{"profiles":{"defaults":{"font":{"face":"Hack"}}}}|{"profiles":{"defaults":{"font":{"face":"Hack,StatusPet3Cat,StatusPet3Panda"}}}}
+{"profiles":{"defaults":{"fontFace":"Hack"}}}|{"profiles":{"defaults":{"fontFace":"Hack"}}}
+END
+  # every font is registered; and when Windows refuses, the installer says so and the pet is a simple drawing
+  n=$(powershell.exe -NoProfile -Command "@((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts').PSObject.Properties | Where-Object { \$_.Name -like 'StatusPet3 *' -and (Test-Path \$_.Value) }).Count" | tr -d '\r')
+  [ "$n" = 7 ] || no "fonts registered: $n"
+  mkdir -p "$T/nops"; printf '#!/bin/sh\nexit 1\n' > "$T/nops/powershell.exe"; chmod +x "$T/nops/powershell.exe"; p=$HOME/.claude/statusline-pets
+  ! PATH=$T/nops:$PATH bash "$R/install.sh" > "$T/out" 2>&1 && grep -q 'did not take the fonts' "$T/out" && ! grep -q '^Installed' "$T/out" && [ ! -f "$p/pictures" ] || { no "refused fonts"; cat "$T/out"; }
+  bash "$R/install.sh" > "$T/out" 2>&1 && [ "$(cat "$p/pictures")" = tested ] || no "no pictures after the second try"
+fi
 echo panda > "$HOME/.claude/statusline-pets/current"; a=$(j); bash "$R/install.sh" > "$T/out" 2>&1 || no "second run: rc $?"
 [ "$a" = "$(j)" ] || no "the second run changed the settings"; [ "$("$HOME/bin/pet" back)" = "Pet: cat" ] || no "an update lost the chosen pet"
 [ "$("$HOME/bin/pet" capybara)" = "Pet: capybara" ] || no "pet capybara"

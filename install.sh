@@ -15,7 +15,7 @@ main() { # $1: this file, empty when it comes through a pipe
     done
     echo "This needs bash 4.3 or newer, and this is $BASH_VERSION. On a Mac: run brew install bash, then run the same command again. On Linux: update bash."; exit 1
   fi
-  local d=$HOME/.claude from= tmp= win= c l t f F a; local p=$d/statusline-pets b
+  local d=$HOME/.claude from= tmp= win= c l t f F a r m ok=1; local p=$d/statusline-pets b
   b=$d/backups/critterline-$(date +%Y%m%d-%H%M%S); case $(uname -s) in MINGW* | MSYS* | CYGWIN*) win=1 ;; esac
   [ ! -f "$1" ] || from=$(cd "$(dirname "$1")" && pwd)
   if [ -z "$from" ] || [ ! -f "$from/pets/cat.txt" ]; then      # not in a clone: fetch the files
@@ -34,7 +34,9 @@ main() { # $1: this file, empty when it comes through a pipe
   elif [[ $t == *'"statusLine"'* ]]; then
     if command -v jq > /dev/null && jq --arg c "$c" '.statusLine = { type: "command", command: $c }' "$d/settings.json" > "$b/new.json" 2> /dev/null
     then cat "$b/new.json" > "$d/settings.json"; rm "$b/new.json"
-    else rm -f "$b/new.json"; [[ $t == *"\"$c\""* ]] || echo "One step left: in $d/settings.json, replace the statusLine setting by $l"; fi
+    elif rm -f "$b/new.json"; r='"statusLine"[[:space:]]*:[[:space:]]*\{([^{}"]|"([^"\]|\\.)*")*\}'; [[ $t =~ $r ]] && m=${BASH_REMATCH[0]} && [[ ${t#*"$m"} != *'"statusLine"'* && ${t%%"$m"*} != *'"statusLine"'* ]]
+    then printf '%s%s%s\n' "${t%%"$m"*}" "$l" "${t#*"$m"}" > "$d/settings.json"      # without jq, as on most Windows computers
+    else [[ $t == *"\"$c\""* ]] || echo "One step left: in $d/settings.json, replace the statusLine setting by $l"; fi
   elif [[ $t =~ ^[[:space:]]*\{ ]]; then printf '{\n  %s,%s\n' "$l" "${t#*\{}" > "$d/settings.json"
   else echo "One step left: add this to $d/settings.json: $l"; fi
 
@@ -43,20 +45,34 @@ main() { # $1: this file, empty when it comes through a pipe
   mkdir -p "$F"
   for a in "$from"/fonts/*.ttf; do f=$F/${a##*/}; cmp -s "$a" "$f" 2> /dev/null || cp "$a" "$f" || echo "${a##*/} is in use: close the terminals and run this again."; done
   if [ -n "$win" ]; then
-    PET_BACKUP=$(cygpath -w "$b") powershell.exe -NoProfile -Command - <<'END_PS'
+    cat > "$b/fonts.ps1" <<'END_PS'      # run as a file: through a pipe, Windows PowerShell can cut a long line in two
+$ErrorActionPreference = 'Stop'
 $k = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts'; if (-not (Test-Path $k)) { New-Item $k -Force | Out-Null }
 Add-Type -Namespace W -Name F -MemberDefinition '[DllImport("gdi32.dll",CharSet=CharSet.Unicode)]public static extern int AddFontResourceW(string f);'
 $list = @(); foreach ($f in Get-ChildItem "$env:LOCALAPPDATA\Microsoft\Windows\Fonts\StatusPet3-*.ttf") { $a = $f.BaseName.Substring(11); $n = 'StatusPet3 ' + $a.Substring(0,1).ToUpper() + $a.Substring(1); $list += $n; New-ItemProperty $k -Name "$n (TrueType)" -Value $f.FullName -PropertyType String -Force | Out-Null; [void][W.F]::AddFontResourceW($f.FullName) }
 $wt = "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json"
-if (Test-Path $wt) { $x = [IO.File]::ReadAllText($wt); $y = [regex]::Replace($x, '("face"\s*:\s*")(?![^"]*StatusPet)([^"]+)"', ('$1$2, ' + ($list -join ', ') + '"')); if ($y -match 'StatusPet') { if ($y -ne $x) { Copy-Item $wt "$env:PET_BACKUP\terminal-settings.json"; [IO.File]::WriteAllText($wt, $y) } } else { 'One step left: in Windows Terminal, Settings > Defaults > Appearance > Font face, enter: Cascadia Mono, ' + ($list -join ', ') } }
-
+if (Test-Path $wt) { $x = [IO.File]::ReadAllText($wt); $y = [regex]::Replace($x, '("face"\s*:\s*")(?![^"]*StatusPet)([^"]+)"', ('$1$2, ' + ($list -join ', ') + '"'))
+  # no font chosen yet, as on a new computer: the standard one and the pets, for all profiles
+  $face = '"face": "Cascadia Mono, ' + ($list -join ', ') + '"'; $m = [regex]::Match($y, '"defaults"\s*:\s*\{(?:[^{}"]|"(?:[^"\\]|\\.)*"|\{[^{}]*\})*\}')
+  if ($m.Success -and $m.Value -notmatch 'StatusPet') { $o = $m.Value
+    if ($o -match '"font"\s*:\s*\{') { $n = [regex]::Replace($o, '("font"\s*:\s*\{)(\s*\})?', { param($g) $g.Groups[1].Value + $(if ($g.Groups[2].Success) { $face + '}' } else { $face + ',' }) }) }
+    elseif ($o -notmatch '"fontFace"') { $n = [regex]::Replace($o, '^("defaults"\s*:\s*\{)(\s*\})?', { param($g) $g.Groups[1].Value + '"font": {' + $face + '}' + $(if ($g.Groups[2].Success) { '}' } else { ',' }) }) }
+    else { $n = $o }
+    $y = $y.Substring(0, $m.Index) + $n + $y.Substring($m.Index + $m.Length) }
+  if ($y -match 'StatusPet') { if ($y -ne $x) { Copy-Item $wt "$env:PET_BACKUP\terminal-settings.json"; [IO.File]::WriteAllText($wt, $y) } } else { 'One step left: in Windows Terminal, Settings > Defaults > Appearance > Font face, enter: Cascadia Mono, ' + ($list -join ', ') } }
+foreach ($n in $list) { if (-not (Test-Path (Get-ItemProperty $k).("$n (TrueType)"))) { throw "$n is not registered" } }
 END_PS
+    PET_BACKUP=$(cygpath -w "$b") powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$b/fonts.ps1")" || ok=; rm -f "$b/fonts.ps1"
   else
     command -v fc-cache > /dev/null && fc-cache -f "$F" || true
     echo "Terminals that passed the test show the real pictures, others simple drawings. To choose: ~/bin/pet pictures or ~/bin/pet blocks"
   fi
   # an update keeps the choice made with pet; the installer of version 1.0.0 left an empty file on Windows, which is replaced
   [ -f "$p/blocks" ] || [ -s "$p/pictures" ] || { [ -z "$win" ] && [ -f "$p/pictures" ]; } || echo tested > "$p/pictures"
+  if [ -z "$ok" ]; then
+    [ "$(cat "$p/pictures" 2> /dev/null)" != tested ] || rm "$p/pictures"
+    echo "Windows did not take the fonts of the pets (the error is above), so the pet is a simple drawing. The rest is installed. Run this again, or ask Claude: https://critterline.tushar.cloud/#help"; exit 1
+  fi
   if [ -z "$win" ] && [[ $(uname -r) == *[Mm]icrosoft* ]]; then echo "This is Linux inside Windows (WSL). If you use Claude Code in Windows itself, run the command in Git Bash too."; fi
   echo "Installed. Open a new terminal window and start Claude Code. Replaced files are in $b"
 }
