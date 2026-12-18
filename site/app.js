@@ -51,6 +51,18 @@ async function pick(name) {
 $$('.cast button').forEach(b => b.onclick = () => pick(b.dataset.pet));
 $('.line button').onclick = () => { const all = Object.keys(PETS); pick(all[(all.indexOf(pet) + 1) % all.length]); };
 
+const GET = {
+  unix: ['curl -fsSL https://critterline.tushar.cloud/install.sh | bash', 'For macOS, Linux and Git Bash.', 'Show the Windows command', 'win'],
+  win: ['irm https://critterline.tushar.cloud/install.ps1 | iex', 'For PowerShell on Windows.', 'Show the macOS and Linux command', 'unix'],
+};
+function show(os) {
+  const [code, note, swap, other] = GET[os], p = $('#get .small'), b = document.createElement('button');
+  $('#get code').textContent = code;
+  b.type = 'button'; b.textContent = swap; b.onclick = () => { show(other); $('#get .small button').focus(); };
+  p.replaceChildren(note + ' ', b);
+}
+show(/^win/i.test(navigator.userAgentData?.platform || navigator.platform || '') ? 'win' : 'unix');
+
 $$('.copy').forEach(b => b.onclick = async () => {
   const code = b.parentElement.querySelector('code');
   try { await navigator.clipboard.writeText(code.textContent); b.textContent = 'Copied'; react(4, 3000); }
