@@ -48,6 +48,9 @@ jobs:
               echo "{\"model\":{\"display_name\":\"Opus\"},\"context_window\":{\"total_input_tokens\":40000,\"context_window_size\":200000}}" | COLUMNS=120 sh -c "~/.claude/statusline.sh" 2>&1 | grep 20%
               ~/bin/pet back | grep otter'
           done
+      - name: The pet fonts draw nothing in the text colour
+        if: runner.os == 'Linux'
+        run: python3 test/fonts.py fonts
       - name: Shell check
         if: runner.os == 'Linux'
         run: shellcheck -S error statusline.sh pet install.sh test/*.sh
