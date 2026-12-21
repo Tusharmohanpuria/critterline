@@ -87,12 +87,12 @@ $ErrorActionPreference = 'Stop'
 $k = 'HKCU:\Software\' + $(if ($env:PET_TEST_KEY) { $env:PET_TEST_KEY } else { 'Microsoft\Windows NT\CurrentVersion\Fonts' }); if (-not (Test-Path $k)) { New-Item $k -Force | Out-Null }
 Add-Type -Namespace W -Name F -MemberDefinition '[DllImport("gdi32.dll",CharSet=CharSet.Unicode)]public static extern int AddFontResourceW(string f); [DllImport("gdi32.dll",CharSet=CharSet.Unicode)]public static extern bool RemoveFontResourceW(string f); [DllImport("user32.dll")]public static extern IntPtr SendMessageTimeoutW(IntPtr h, uint m, IntPtr w, IntPtr l, uint o, uint t, out IntPtr r);'
 $D = "$env:LOCALAPPDATA\Microsoft\Windows\Fonts"; $list = @(); $new = $false
-foreach ($e in -split $env:PET_FONTS) { $f = "$D\$e"; $a = $e -replace '^StatusPet4-|(-[0-9a-f]{8})?\.ttf$', ''; $n = 'StatusPet4 ' + $a.Substring(0,1).ToUpper() + $a.Substring(1); $list += $n
+foreach ($e in @(-split $env:PET_FONTS | Where-Object { $_ })) { $f = "$D\$e"; $a = $e -replace '^StatusPet4-|(-[0-9a-f]{8})?\.ttf$', ''; $n = 'StatusPet4 ' + $a.Substring(0,1).ToUpper() + $a.Substring(1); $list += $n
   # older files of this pet, also the one without the content in its name from earlier versions: Windows lets go of them, and one that a window still has open is deleted next time
-  $old = @(Get-ChildItem "$D\StatusPet4-$a*.ttf" | Where-Object { $_.Name -ne $e -and $_.BaseName -match "^StatusPet4-$a(-[0-9a-f]{8})?$" }); $c = $old.Count -or (Get-ItemProperty $k)."$n (TrueType)" -ne $f; $new = $new -or $c
+  $old = @(Get-ChildItem "$D\StatusPet4-$a*.ttf" | Where-Object { $_.Name -ne $e -and $_.BaseName -match "^StatusPet4-$a(-[0-9a-f]{8})?$" }); $c = (Get-ItemProperty $k)."$n (TrueType)" -ne $f
   New-ItemProperty $k -Name "$n (TrueType)" -Value $f -PropertyType String -Force | Out-Null
   if (-not $env:PET_TEST_KEY) { foreach ($o in $old) { for ($i = 0; $i -lt 99 -and [W.F]::RemoveFontResourceW($o.FullName); $i++) { } }; if ($c) { for ($i = 0; $i -lt 99 -and [W.F]::RemoveFontResourceW($f); $i++) { } }; [void][W.F]::AddFontResourceW($f) }
-  foreach ($o in $old) { try { [IO.File]::Delete($o.FullName) } catch { } } }
+  foreach ($o in $old) { try { [IO.File]::Delete($o.FullName); $new = $true } catch { } }; $new = $new -or $c }
 if ($new -and -not $env:PET_TEST_KEY) { $r = [IntPtr]::Zero; [void][W.F]::SendMessageTimeoutW([IntPtr]0xffff, 0x1D, [IntPtr]::Zero, [IntPtr]::Zero, 2, 1000, [ref]$r) }      # WM_FONTCHANGE, to all windows
 $wt = "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json"
 if ($env:PET_OK -and (Test-Path $wt)) { $x = [IO.File]::ReadAllText($wt); $y = [regex]::Replace(($x -replace ',\s*StatusPet3 \w+', ''), '("face"\s*:\s*")(?!(?:[^"\\]|\\.)*StatusPet4)((?:[^"\\]|\\.)+)"', ('$1$2, ' + ($list -join ', ') + '"'))

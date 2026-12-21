@@ -29,4 +29,5 @@ for path in sorted(glob.glob(sys.argv[1] + "/StatusPet4-*.ttf")):
         if e != (2, 5) or len(set(xy[:3])) != 1 or len(set(xy[3:])) != 1: wrong.append(gid)
     print(f"{path.split('/')[-1]}: {count} colour glyphs, {len(wrong)} with an outline that draws" + (f" (glyph {wrong[:5]})" if wrong else ""))
     bad += bool(wrong) + (count < 2000)
+if len(glob.glob(sys.argv[1] + "/StatusPet4-*.ttf")) != 7: print("expected 7 pet fonts in", sys.argv[1]); bad += 1
 sys.exit(bad)
