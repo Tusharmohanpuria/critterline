@@ -44,20 +44,33 @@ END
   mkdir -p "$T/nops"; printf '#!/bin/sh\nexit 1\n' > "$T/nops/powershell.exe"; chmod +x "$T/nops/powershell.exe"; p=$HOME/.claude/statusline-pets
   ! PATH=$T/nops:$PATH bash "$R/install.sh" > "$T/out" 2>&1 && grep -q 'did not take the fonts' "$T/out" && ! grep -q '^Installed' "$T/out" && [ ! -f "$p/pictures" ] || { no "refused fonts"; cat "$T/out"; }
   bash "$R/install.sh" > "$T/out" 2>&1 && [ "$(cat "$p/pictures")" = tested ] || no "no pictures after the second try"
-  # a font that a window holds open is replaced all the same; one that cannot be moved either keeps its place, and the installer does not say that it worked
-  F=$(cygpath "$LOCALAPPDATA")/Microsoft/Windows/Fonts; f=$F/StatusPet4-cat.ttf
-  # an older version in its place, which on a test machine Windows loads too, as it does on the computer of a user
-  hold() { mv "$f" "$F/../cat.$RANDOM" && { cat "$R/fonts/StatusPet4-cat.ttf"; echo old; } > "$f" || no "no older font"; rm -f "$T/held" "$T/go"
-    HELD=$(cygpath -w "$T/held") GO=$(cygpath -w "$T/go") FONT=$(cygpath -w "$f") powershell.exe -NoProfile -Command "\$ErrorActionPreference = 'Stop'; if (\$env:CI) { Add-Type -Namespace W -Name F -MemberDefinition '[DllImport(\"gdi32.dll\",CharSet=CharSet.Unicode)]public static extern int AddFontResourceW(string f);'; if ([W.F]::AddFontResourceW(\$env:FONT) -lt 1) { throw 'not loaded' } }; \$s = [IO.File]::Open(\$env:FONT, 'Open', 'Read', '$1'); New-Item \$env:HELD | Out-Null; for (\$i = 0; \$i -lt 600 -and -not (Test-Path \$env:GO); \$i++) { Start-Sleep -Milliseconds 200 }; \$s.Close()" & 
+  # a font that a window holds open no longer stops an update: the new one comes under a name of its own, the registry names it, and the old file goes once the window lets go
+  F=$(cygpath "$LOCALAPPDATA")/Microsoft/Windows/Fonts; K="HKCU:\\Software\\${PET_TEST_KEY:-Microsoft\Windows NT\CurrentVersion\Fonts}"
+  reg() { cygpath "$(powershell.exe -NoProfile -Command "(Get-ItemProperty '$K').'StatusPet4 Cat (TrueType)'" | tr -d '\r')"; }      # the cat font that the registry names
+  # on a test machine Windows loads the held font too, as it does on the computer of a user
+  hold() { rm -f "$T/held" "$T/go"
+    HELD=$(cygpath -w "$T/held") GO=$(cygpath -w "$T/go") FONT=$(cygpath -w "$1") powershell.exe -NoProfile -Command "\$ErrorActionPreference = 'Stop'; if (\$env:CI) { Add-Type -Namespace W -Name F -MemberDefinition '[DllImport(\"gdi32.dll\",CharSet=CharSet.Unicode)]public static extern int AddFontResourceW(string f);'; if ([W.F]::AddFontResourceW(\$env:FONT) -lt 1) { throw 'not loaded' } }; \$s = [IO.File]::Open(\$env:FONT, 'Open', 'Read', 'Read'); New-Item \$env:HELD | Out-Null; for (\$i = 0; \$i -lt 600 -and -not (Test-Path \$env:GO); \$i++) { Start-Sleep -Milliseconds 200 }; \$s.Close()" & 
     for i in {1..100}; do [ -f "$T/held" ] && return; sleep 0.2; done; no "the font is not held"; }
-  hold 'Read, Delete'; ! cp "$R/fonts/StatusPet4-cat.ttf" "$f" 2> /dev/null || no "the font was not in use"
-  bash "$R/install.sh" > "$T/out" 2>&1 && grep -q '^Installed' "$T/out" && cmp -s "$R/fonts/StatusPet4-cat.ttf" "$f" || { no "a font in use"; cat "$T/out"; }; : > "$T/go"; wait
+  # the next version, with another cat; held is the plain name of earlier versions, with older content, which the registry names
+  mkdir -p "$T/v2"; cp -r "$R"/{install.sh,statusline.sh,pet,pets,fonts} "$T/v2/"; echo 2 >> "$T/v2/fonts/StatusPet4-cat.ttf"
+  c=$(reg); o=$F/StatusPet4-cat.ttf; { cat "$R/fonts/StatusPet4-cat.ttf"; echo old; } > "$o"; powershell.exe -NoProfile -Command "Set-ItemProperty '$K' 'StatusPet4 Cat (TrueType)' '$(cygpath -w "$o")'"
+  hold "$o"; ! cp "$R/fonts/StatusPet4-cat.ttf" "$o" 2> /dev/null || no "the font was not in use"
+  bash "$T/v2/install.sh" > "$T/out" 2>&1 && grep -q '^Installed' "$T/out" && ! grep -q 'could not' "$T/out" && f=$(reg) && [[ $f == "$F"/StatusPet4-cat-????????.ttf && $f != "$c" ]] && cmp -s "$T/v2/fonts/StatusPet4-cat.ttf" "$f" && [ -f "$o" ] && [ ! -f "$c" ] || { no "a font in use"; cat "$T/out"; }
   # Windows had the old one loaded twice or more; now it has the new one, once
   if [ -n "$CI" ]; then n=$(FONT=$(cygpath -w "$f") powershell.exe -NoProfile -Command "Add-Type -Namespace W -Name F -MemberDefinition '[DllImport(\"gdi32.dll\",CharSet=CharSet.Unicode)]public static extern int AddFontResourceW(string f); [DllImport(\"gdi32.dll\",CharSet=CharSet.Unicode)]public static extern bool RemoveFontResourceW(string f);'; \$n = 0; while (\$n -lt 9 -and [W.F]::RemoveFontResourceW(\$env:FONT)) { \$n++ }; [void][W.F]::AddFontResourceW(\$env:FONT); \$n" | tr -d '\r'); [ "$n" = 1 ] || no "the new font is loaded $n times"; fi
-  [ ! -f "$p/fonts-new" ] || no "a loaded font still waits"; mv "$f" "$F/../cat.$RANDOM"; echo other > "$f"; PATH=$T/nops:$PATH bash "$R/install.sh" > "$T/out" 2>&1; grep -q StatusPet4-cat.ttf "$p/fonts-new" || no "a font that Windows did not load is forgotten"
-  bash "$R/install.sh" > "$T/out" 2>&1 && [ ! -f "$p/fonts-new" ] || no "the font is not loaded by the next run"
-  hold Read; ! bash "$R/install.sh" > "$T/out" 2>&1 && grep -q 'StatusPet4-cat.ttf could not be replaced' "$T/out" && ! grep -q '^Installed' "$T/out" && [ -s "$f" ] && [ ! -f "$p/pictures" ] || { no "a font that stays"; cat "$T/out"; }; : > "$T/go"; wait
-  bash "$R/install.sh" > "$T/out" 2>&1 && cmp -s "$R/fonts/StatusPet4-cat.ttf" "$f" && [ "$(ls -d "$HOME"/.claude/backups/critterline-*/fonts | wc -l)" -le 1 ] && [ -f "$p/pictures" ] || { no "the font after its window is closed"; cat "$T/out"; }
+  : > "$T/go"; wait; bash "$T/v2/install.sh" > "$T/out" 2>&1 && [ ! -f "$o" ] && [ "$(ls "$F"/StatusPet4-cat*.ttf)" = "$f" ] || { no "the old font after its window is closed"; ls "$F"; cat "$T/out"; }
+  # a second change gets a name of its own, also while the one before is in use
+  echo 3 >> "$T/v2/fonts/StatusPet4-cat.ttf"; o=$f; hold "$o"
+  bash "$T/v2/install.sh" > "$T/out" 2>&1 && grep -q '^Installed' "$T/out" && f=$(reg) && [ "$f" != "$o" ] && cmp -s "$T/v2/fonts/StatusPet4-cat.ttf" "$f" && [ -f "$o" ] || { no "a second change"; cat "$T/out"; }; : > "$T/go"; wait
+  # a run cut short before Windows took the font: the next one registers it
+  echo 4 >> "$T/v2/fonts/StatusPet4-cat.ttf"; ! PATH=$T/nops:$PATH bash "$T/v2/install.sh" > "$T/out" 2>&1 && [ "$(reg)" = "$f" ] || no "a refused font is registered"
+  bash "$T/v2/install.sh" > "$T/out" 2>&1 && f=$(reg) && cmp -s "$T/v2/fonts/StatusPet4-cat.ttf" "$f" || { no "the font is not registered by the next run"; cat "$T/out"; }
+  # a font that cannot be copied leaves the one before in place, and the next run copies it (a test machine has the held one loaded, so it goes first there)
+  echo 5 >> "$T/v2/fonts/StatusPet4-cat.ttf"; h=$(sha1sum < "$T/v2/fonts/StatusPet4-cat.ttf"); x=$F/StatusPet4-cat-${h:0:8}.ttf; cp "$R/fonts/StatusPet4-cat.ttf" "$x"; hold "$x"
+  ! bash "$T/v2/install.sh" > "$T/out" 2>&1 && grep -q "${x##*/} could not be replaced" "$T/out" && [ "$(reg)" = "$f" ] && [ -f "$f" ] || { no "a font that cannot be copied"; cat "$T/out"; }; : > "$T/go"; wait; [ -z "$CI" ] || mv "$x" "$F/../cat.$RANDOM"
+  bash "$T/v2/install.sh" > "$T/out" 2>&1 && [ "$(reg)" = "$x" ] && cmp -s "$T/v2/fonts/StatusPet4-cat.ttf" "$x" || { no "the font that could not be copied, next time"; cat "$T/out"; }
+  # back to this version: one file for each pet, no backups of fonts, and the list that earlier versions kept is gone
+  : > "$p/fonts-new"; bash "$R/install.sh" > "$T/out" 2>&1 && f=$(reg) && cmp -s "$R/fonts/StatusPet4-cat.ttf" "$f" && [ "$(ls "$F"/StatusPet4-cat*.ttf)" = "$f" ] && [ "$(ls "$F" | grep -c '^StatusPet4-.*\.ttf$')" = 7 ] && ! ls -d "$HOME"/.claude/backups/critterline-*/fonts > /dev/null 2>&1 && [ ! -f "$p/fonts-new" ] && [ -f "$p/pictures" ] || { no "the fonts pile up"; ls "$F"; cat "$T/out"; }
 fi
 # the plugin with the keys: installed once, then only updated; not when there is one already; and a command to type when it fails
 k=$HOME/.claude/statusline-pets/keys; plug() { : > "$T/claude"; bash "$R/install.sh" > "$T/out" 2>&1 || no "plugin: rc $?"; [ "$(tr '\n' ';' < "$T/claude")" = "$1" ] || no "plugin: $(cat "$T/claude")"; }

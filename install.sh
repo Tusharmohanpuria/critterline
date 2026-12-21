@@ -43,7 +43,7 @@ main() { # $1: this file, empty when it comes through a pipe
     done
     echo "This needs bash 4.3 or newer, and this is $BASH_VERSION. On a Mac: install Homebrew from https://brew.sh, then run the same command again. On Linux: update bash."; exit 1
   fi
-  local d=$HOME/.claude from= tmp= win= v= c l t f F a r m n= C ok=1; local p=$d/statusline-pets b
+  local d=$HOME/.claude from= tmp= win= v= c l t f F a r m h L= C ok=1; local p=$d/statusline-pets b
   b=$d/backups/critterline-$(date +%Y%m%d-%H%M%S)-$$; case $(uname -s) in MINGW* | MSYS* | CYGWIN*) win=1 ;; esac
   [ ! -f "$1" ] || from=$(cd "$(dirname "$1")" && pwd)
   if [ -z "$from" ] || [ ! -f "$from/pets/cat.txt" ]; then      # not in a clone: fetch the files
@@ -75,19 +75,25 @@ main() { # $1: this file, empty when it comes through a pipe
   if [ -n "$win" ]; then F=$(cygpath "$LOCALAPPDATA")/Microsoft/Windows/Fonts
   elif [ "$(uname -s)" = Darwin ]; then F=$HOME/Library/Fonts; else F=${XDG_DATA_HOME:-$HOME/.local/share}/fonts; fi
   mkdir -p "$F"
-  rm -rf "$d"/backups/critterline-*/fonts 2> /dev/null || true      # replaced fonts of the last time, 17 MB; Windows keeps one that a window still uses
-  n=$(cat "$p/fonts-new" 2> /dev/null) || n=      # new fonts that Windows has not loaded yet, also from a run that was cut short
-  for a in "$from"/fonts/*.ttf; do f=$F/${a##*/}; ! cmp -s "$a" "$f" 2> /dev/null || continue
-    m=; if [ -n "$win" ] && [ -f "$f" ]; then m=$b/fonts/${a##*/}; mkdir -p "$b/fonts"; mv "$f" "$m" 2> /dev/null || m=; fi      # Windows does not overwrite a font in use, but moves it
-    [ -z "$win" ] || { n="$n ${a##*/}"; echo "$n" > "$p/fonts-new"; }
-    cp "$a" "$f" || { ok=; [ -z "$m" ] || mv "$m" "$f" || true; echo "${a##*/} could not be replaced."; }; done
+  rm -rf "$d"/backups/critterline-*/fonts "$p/fonts-new" 2> /dev/null || true      # fonts that earlier versions replaced, 17 MB, and their list of fonts still to load
+  for a in "$from"/fonts/*.ttf; do f=${a##*/}
+    # on Windows the name carries the content: a font that a window uses can be neither replaced nor moved, and one replaced under its own name shows boxes until Windows restarts
+    [ -z "$win" ] || { h=$(sha1sum < "$a"); f=${f%.ttf}-${h:0:8}.ttf; L="$L $f"; }
+    ! cmp -s "$a" "$F/$f" 2> /dev/null || continue
+    cp "$a" "$F/$f" || { ok=; [ -z "$win" ] || { rm -f "$F/$f" 2> /dev/null || true; L=${L% "$f"}; }; echo "$f could not be replaced."; }; done      # Windows keeps the font it has for that pet
   if [ -n "$win" ]; then
     cat > "$b/fonts.ps1" <<'END_PS'      # run as a file: through a pipe, Windows PowerShell can cut a long line in two
 $ErrorActionPreference = 'Stop'
 $k = 'HKCU:\Software\' + $(if ($env:PET_TEST_KEY) { $env:PET_TEST_KEY } else { 'Microsoft\Windows NT\CurrentVersion\Fonts' }); if (-not (Test-Path $k)) { New-Item $k -Force | Out-Null }
 Add-Type -Namespace W -Name F -MemberDefinition '[DllImport("gdi32.dll",CharSet=CharSet.Unicode)]public static extern int AddFontResourceW(string f); [DllImport("gdi32.dll",CharSet=CharSet.Unicode)]public static extern bool RemoveFontResourceW(string f); [DllImport("user32.dll")]public static extern IntPtr SendMessageTimeoutW(IntPtr h, uint m, IntPtr w, IntPtr l, uint o, uint t, out IntPtr r);'
-$list = @(); foreach ($f in Get-ChildItem "$env:LOCALAPPDATA\Microsoft\Windows\Fonts\StatusPet4-*.ttf") { $a = $f.BaseName.Substring(11); $n = 'StatusPet4 ' + $a.Substring(0,1).ToUpper() + $a.Substring(1); $list += $n; New-ItemProperty $k -Name "$n (TrueType)" -Value $f.FullName -PropertyType String -Force | Out-Null; if (-not $env:PET_TEST_KEY) { if ("$env:PET_NEW " -like "* $($f.Name) *") { for ($i = 0; $i -lt 99 -and [W.F]::RemoveFontResourceW($f.FullName); $i++) { } }; [void][W.F]::AddFontResourceW($f.FullName) } }
-if ($env:PET_NEW -and -not $env:PET_TEST_KEY) { $r = [IntPtr]::Zero; [void][W.F]::SendMessageTimeoutW([IntPtr]0xffff, 0x1D, [IntPtr]::Zero, [IntPtr]::Zero, 2, 1000, [ref]$r) }      # WM_FONTCHANGE, to all windows
+$D = "$env:LOCALAPPDATA\Microsoft\Windows\Fonts"; $list = @(); $new = $false
+foreach ($e in @(-split $env:PET_FONTS | Where-Object { $_ })) { $f = "$D\$e"; $a = $e -replace '^StatusPet4-|(-[0-9a-f]{8})?\.ttf$', ''; $n = 'StatusPet4 ' + $a.Substring(0,1).ToUpper() + $a.Substring(1); $list += $n
+  # older files of this pet, also the one without the content in its name from earlier versions: Windows lets go of them, and one that a window still has open is deleted next time
+  $old = @(Get-ChildItem "$D\StatusPet4-$a*.ttf" | Where-Object { $_.Name -ne $e -and $_.BaseName -match "^StatusPet4-$a(-[0-9a-f]{8})?$" }); $c = (Get-ItemProperty $k)."$n (TrueType)" -ne $f
+  New-ItemProperty $k -Name "$n (TrueType)" -Value $f -PropertyType String -Force | Out-Null
+  if (-not $env:PET_TEST_KEY) { foreach ($o in $old) { for ($i = 0; $i -lt 99 -and [W.F]::RemoveFontResourceW($o.FullName); $i++) { } }; if ($c) { for ($i = 0; $i -lt 99 -and [W.F]::RemoveFontResourceW($f); $i++) { } }; [void][W.F]::AddFontResourceW($f) }
+  foreach ($o in $old) { try { [IO.File]::Delete($o.FullName); $new = $true } catch { } }; $new = $new -or $c }
+if ($new -and -not $env:PET_TEST_KEY) { $r = [IntPtr]::Zero; [void][W.F]::SendMessageTimeoutW([IntPtr]0xffff, 0x1D, [IntPtr]::Zero, [IntPtr]::Zero, 2, 1000, [ref]$r) }      # WM_FONTCHANGE, to all windows
 $wt = "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json"
 if ($env:PET_OK -and (Test-Path $wt)) { $x = [IO.File]::ReadAllText($wt); $y = [regex]::Replace(($x -replace ',\s*StatusPet3 \w+', ''), '("face"\s*:\s*")(?!(?:[^"\\]|\\.)*StatusPet4)((?:[^"\\]|\\.)+)"', ('$1$2, ' + ($list -join ', ') + '"'))
   # no font chosen yet, as on a new computer: the standard one and the pets, for all profiles
@@ -103,7 +109,7 @@ foreach ($n in $list) { if (-not (Test-Path (Get-ItemProperty $k).("$n (TrueType
 $o = Get-ItemProperty $k; foreach ($n in $o.PSObject.Properties.Name) { if ($n -like 'StatusPet3 *') { Remove-ItemProperty $k $n } }
 Remove-Item "$env:LOCALAPPDATA\Microsoft\Windows\Fonts\StatusPet3-*.ttf" -ErrorAction SilentlyContinue
 END_PS
-    PET_OK=$ok PET_NEW=$n PET_BACKUP=$(cygpath -w "$b") powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$b/fonts.ps1")" && rm -f "$p/fonts-new" || ok=; rm -f "$b/fonts.ps1"
+    PET_OK=$ok PET_FONTS=$L PET_BACKUP=$(cygpath -w "$b") powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$b/fonts.ps1")" || ok=; rm -f "$b/fonts.ps1"
   else
     rm -f "$F"/StatusPet3-*.ttf
     command -v fc-cache > /dev/null && fc-cache -f "$F" || true
